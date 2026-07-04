@@ -2,8 +2,8 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 
 const ProtectedRoute = ({ children, requireAdmin = false }) => {
-  const token = localStorage.getItem('token');
-  const userString = localStorage.getItem('user');
+  const token = sessionStorage.getItem('token');
+  const userString = sessionStorage.getItem('user');
   
   if (!token || !userString) {
     return <Navigate to="/login" replace />;
@@ -11,15 +11,16 @@ const ProtectedRoute = ({ children, requireAdmin = false }) => {
 
   try {
     const user = JSON.parse(userString);
+    const userRole = user.role?.toLowerCase();
     
-    if (requireAdmin && user.role !== 'ADMIN') {
+    if (requireAdmin && userRole !== 'admin') {
       // If user is not an admin but route requires it, redirect to dashboard
       return <Navigate to="/dashboard" replace />;
     }
   } catch (error) {
     // Malformed user data, reset auth state
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('user');
     return <Navigate to="/login" replace />;
   }
 

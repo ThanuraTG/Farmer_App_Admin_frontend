@@ -12,7 +12,7 @@ const Login = () => {
 
   useEffect(() => {
     // Redirect if already logged in
-    const token = localStorage.getItem('token');
+    const token = sessionStorage.getItem('token');
     if (token) {
       navigate('/dashboard');
     }
@@ -29,13 +29,13 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const response = await API.post('/auth/login', { email, password });
+      const response = await API.post('/auth/admin-login', { email, password });
       
-      // Store credentials
-      localStorage.setItem('token', response.data.token);
-      localStorage.setItem('user', JSON.stringify({
-        id: response.data._id,
-        name: response.data.name,
+      // Store credentials in sessionStorage per security guidelines
+      sessionStorage.setItem('token', response.data.token);
+      sessionStorage.setItem('user', JSON.stringify({
+        id: response.data.user_id,
+        name: response.data.username,
         email: response.data.email,
         role: response.data.role
       }));
@@ -54,21 +54,21 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-tr from-slate-50 via-blue-50/50 to-indigo-50/30 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-gray-100 shadow-xl shadow-blue-500/5 p-8 relative overflow-hidden animate-fade-in">
+    <div className="min-h-screen bg-gradient-to-tr from-emerald-50 via-green-50/50 to-teal-50/30 flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-3xl border border-gray-100 shadow-xl shadow-green-500/5 p-8 relative overflow-hidden animate-fade-in">
         
         {/* Visual Brand Accents */}
-        <div className="absolute -top-10 -right-10 w-32 h-32 bg-blue-100/40 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-indigo-100/40 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-100/40 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-green-100/40 rounded-full blur-2xl pointer-events-none" />
 
         {/* Heading */}
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-black text-2xl mx-auto shadow-md shadow-blue-500/20 mb-4">
-            A
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-green-600 flex items-center justify-center text-white font-black text-2xl mx-auto shadow-md shadow-green-500/20 mb-4">
+            DA
           </div>
-          <h2 className="text-2xl font-black text-gray-800 tracking-tight">Welcome Back</h2>
+          <h2 className="text-2xl font-black text-gray-800 tracking-tight">Digital Agriculture</h2>
           <p className="text-gray-400 text-xs font-semibold mt-1">
-            Area Based Product Price & Demand Analysis System
+            Admin Control Panel
           </p>
         </div>
 

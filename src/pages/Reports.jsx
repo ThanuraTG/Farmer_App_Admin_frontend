@@ -34,12 +34,12 @@ const Reports = () => {
 
   const fetchFilters = async () => {
     try {
-      const [areasRes, productsRes] = await Promise.all([
+      const [areasRes, cropsRes] = await Promise.all([
         API.get('/areas'),
-        API.get('/products')
+        API.get('/crops')
       ]);
       setAreas(areasRes.data);
-      setProducts(productsRes.data);
+      setProducts(cropsRes.data);
     } catch (err) {
       console.error('Error fetching filters:', err);
     }
@@ -193,22 +193,22 @@ const Reports = () => {
       {/* Filter panel */}
       <div className="p-4 bg-white border border-gray-100 rounded-2xl shadow-sm space-y-4">
         <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-          <Filter className="text-blue-600" size={16} />
+          <Filter className="text-emerald-600" size={16} />
           <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wider">Report Analytics Filters</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           {/* Area select */}
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Geographical Area</label>
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">Geographical Division</label>
             <select
               value={selectedArea}
               onChange={(e) => setSelectedArea(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 focus:outline-none"
+              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 focus:outline-none focus:border-emerald-500"
             >
-              <option value="">All Areas</option>
+              <option value="">All Divisions</option>
               {areas.map(a => (
-                <option key={a.id} value={a.id}>{a.city} ({a.district})</option>
+                <option key={a.id || a.division_id} value={a.id || a.division_id}>{a.name} ({a.province})</option>
               ))}
             </select>
           </div>
@@ -219,11 +219,11 @@ const Reports = () => {
             <select
               value={selectedProduct}
               onChange={(e) => setSelectedProduct(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 focus:outline-none"
+              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 focus:outline-none focus:border-emerald-500"
             >
-              <option value="">All Products</option>
+              <option value="">All Crops</option>
               {products.map(p => (
-                <option key={p.id} value={p.id}>{p.name}</option>
+                <option key={p.id || p.crop_id} value={p.id || p.crop_id}>{p.name}</option>
               ))}
             </select>
           </div>
@@ -234,7 +234,7 @@ const Reports = () => {
             <select
               value={selectedMonth}
               onChange={(e) => setSelectedMonth(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 focus:outline-none"
+              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 focus:outline-none focus:border-emerald-500"
             >
               <option value="">All Months</option>
               {months.map(m => (
@@ -249,7 +249,7 @@ const Reports = () => {
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value)}
-              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 focus:outline-none"
+              className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 focus:outline-none focus:border-emerald-500"
             >
               <option value="2025">2025</option>
               <option value="2026">2026</option>
@@ -265,14 +265,14 @@ const Reports = () => {
         <div className="inline-flex p-1 bg-gray-100 rounded-xl">
           <button
             onClick={() => setActiveTab('price')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 ${activeTab === 'price' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 ${activeTab === 'price' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
           >
             <DollarSign size={14} />
             <span>Price Comparison Report</span>
           </button>
           <button
             onClick={() => setActiveTab('demand')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 ${activeTab === 'demand' ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 flex items-center gap-1.5 ${activeTab === 'demand' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}
           >
             <BarChart2 size={14} />
             <span>Demand & Stock Report</span>
@@ -291,7 +291,7 @@ const Reports = () => {
           </button>
           <button
             onClick={handleExportCSV}
-            className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-blue-500/10 hover:shadow-lg no-print"
+            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-emerald-500/10 hover:shadow-lg no-print"
             title="Export CSV data"
           >
             <Download size={14} />
@@ -299,7 +299,7 @@ const Reports = () => {
           </button>
           <button
             onClick={handleExportExcel}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-emerald-500/10 hover:shadow-lg no-print"
+            className="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-2.5 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-emerald-600/10 hover:shadow-lg no-print"
             title="Export Excel sheet"
           >
             <Download size={14} />
@@ -307,7 +307,7 @@ const Reports = () => {
           </button>
           <button
             onClick={handleExportPDF}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-indigo-500/10 hover:shadow-lg no-print"
+            className="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-3 py-2.5 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-teal-500/10 hover:shadow-lg no-print"
             title="Print PDF report"
           >
             <Download size={14} />
@@ -327,7 +327,7 @@ const Reports = () => {
       <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden animate-fade-in">
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
           <h3 className="text-xs font-black text-gray-400 uppercase tracking-wider">Compiled Report Data</h3>
-          <span className="text-[10px] bg-blue-50 text-blue-600 font-extrabold px-2 py-0.5 rounded-full">{reportData.length} records matched</span>
+          <span className="text-[10px] bg-emerald-50 text-emerald-600 font-extrabold px-2 py-0.5 rounded-full">{reportData.length} records matched</span>
         </div>
 
         {loading && reportData.length === 0 ? (

@@ -15,10 +15,11 @@ const AreaManagement = () => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedAreaId, setSelectedAreaId] = useState(null);
   
-  // Fields state
+  // Fields state (aligned with Division schema)
+  const [name, setName] = useState('');
   const [province, setProvince] = useState('');
-  const [district, setDistrict] = useState('');
-  const [city, setCity] = useState('');
+  const [latitude, setLatitude] = useState('');
+  const [longitude, setLongitude] = useState('');
 
   const fetchAreas = async () => {
     setLoading(true);
@@ -28,7 +29,7 @@ const AreaManagement = () => {
       setAreas(response.data);
     } catch (err) {
       console.error(err);
-      setError('Failed to fetch areas. Please try again.');
+      setError('Failed to fetch agricultural divisions. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -39,9 +40,10 @@ const AreaManagement = () => {
   }, []);
 
   const clearForm = () => {
+    setName('');
     setProvince('');
-    setDistrict('');
-    setCity('');
+    setLatitude('');
+    setLongitude('');
     setSelectedAreaId(null);
     setError('');
   };
@@ -54,30 +56,46 @@ const AreaManagement = () => {
 
   const handleOpenEditModal = (area) => {
     clearForm();
-    setSelectedAreaId(area.id);
+    setSelectedAreaId(area.id || area.division_id);
+    setName(area.name);
     setProvince(area.province);
-    setDistrict(area.district);
-    setCity(area.city);
+    setLatitude(area.latitude.toString());
+    setLongitude(area.longitude.toString());
     setIsEditMode(true);
     setIsModalOpen(true);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!province || !district || !city) {
-      setError('Please fill in all fields.');
+    if (!name || !province || !latitude || !longitude) {
+      setError('Please fill in all fields (Division Name, Province, Latitude, Longitude).');
+      return;
+    }
+
+    const latVal = parseFloat(latitude);
+    const lonVal = parseFloat(longitude);
+
+    if (isNaN(latVal) || isNaN(lonVal)) {
+      setError('Latitude and Longitude must be valid decimal numbers.');
       return;
     }
 
     setError('');
     
     try {
+      const payload = {
+        name,
+        province,
+        latitude: latVal,
+        longitude: lonVal
+      };
+
       if (isEditMode) {
-        await API.put(`/areas/${selectedAreaId}`, { province, district, city });
-        setSuccess('Area updated successfully!');
+        await API.put(`/areas/${selectedAreaId}`, payload);
+        setSuccess('Division updated successfully!');
       } else {
-        await API.post('/areas', { province, district, city });
-        setSuccess('Area added successfully!');
+        await API.post('/areas', payload);
+        setSuccess('Division registered successfully!');
       }
 
       setIsModalOpen(false);
@@ -87,20 +105,20 @@ const AreaManagement = () => {
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.message || 'Error occurred while saving area.');
+      setError(err.response?.data?.message || 'Error occurred while saving division.');
     }
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this area? This will delete all linked price and demand records.')) {
+    if (window.confirm('Are you sure you want to delete this division? This will delete all associated weather records and disassociate mobile users.')) {
       try {
         await API.delete(`/areas/${id}`);
-        setSuccess('Area deleted successfully.');
+        setSuccess('Division deleted successfully.');
         fetchAreas();
         setTimeout(() => setSuccess(''), 3000);
       } catch (err) {
         console.error(err);
-        setError('Failed to delete area.');
+        setError('Failed to delete division.');
       }
     }
   };
@@ -109,9 +127,8 @@ const AreaManagement = () => {
   const filteredAreas = areas.filter(area => {
     const query = searchQuery.toLowerCase();
     return (
-      area.province.toLowerCase().includes(query) ||
-      area.district.toLowerCase().includes(query) ||
-      area.city.toLowerCase().includes(query)
+      area.name.toLowerCase().includes(query) ||
+      area.province.toLowerCase().includes(query)
     );
   });
 
@@ -133,65 +150,67 @@ const AreaManagement = () => {
           </div>
           <input
             type="text"
-            placeholder="Search province, district, city..."
+            placeholder="Search division name or province..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-blue-500 text-xs font-medium bg-white"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 text-xs font-medium bg-white"
           />
         </div>
 
         {/* Action Button */}
         <button
           onClick={handleOpenAddModal}
-          className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/10 hover:shadow-lg"
+          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/10 hover:shadow-lg"
         >
           <Plus size={16} />
-          <span>Add Area</span>
+          <span>Add Division</span>
         </button>
       </div>
 
       {/* Main Table Card */}
       <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden animate-fade-in">
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-xs font-black text-gray-400 uppercase tracking-wider">Area Inventory</h2>
-          <span className="text-[10px] bg-blue-50 text-blue-600 font-extrabold px-2 py-0.5 rounded-full">{filteredAreas.length} Total</span>
+          <h2 className="text-xs font-black text-gray-400 uppercase tracking-wider">Registered Divisions</h2>
+          <span className="text-[10px] bg-emerald-50 text-emerald-600 font-extrabold px-2 py-0.5 rounded-full">{filteredAreas.length} Total</span>
         </div>
 
         {loading && areas.length === 0 ? (
           <div className="p-12 flex flex-col items-center justify-center text-gray-400">
             <RefreshCw size={24} className="animate-spin mb-2" />
-            <span className="text-xs font-medium">Loading areas...</span>
+            <span className="text-xs font-medium">Loading divisions...</span>
           </div>
         ) : filteredAreas.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="bg-gray-50/75 border-b border-gray-100 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                  <th className="px-6 py-3.5">Division Name</th>
                   <th className="px-6 py-3.5">Province</th>
-                  <th className="px-6 py-3.5">District</th>
-                  <th className="px-6 py-3.5">City</th>
+                  <th className="px-6 py-3.5">Latitude (Weather Coordinate)</th>
+                  <th className="px-6 py-3.5">Longitude (Weather Coordinate)</th>
                   <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 text-xs font-medium text-gray-700">
                 {filteredAreas.map((area) => (
-                  <tr key={area.id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="px-6 py-4 font-bold text-gray-800">{area.province}</td>
-                    <td className="px-6 py-4">{area.district}</td>
-                    <td className="px-6 py-4">{area.city}</td>
+                  <tr key={area.id || area.division_id} className="hover:bg-gray-50/50 transition-colors">
+                    <td className="px-6 py-4 font-bold text-gray-800">{area.name}</td>
+                    <td className="px-6 py-4">{area.province}</td>
+                    <td className="px-6 py-4 text-gray-500">{area.latitude}° N</td>
+                    <td className="px-6 py-4 text-gray-500">{area.longitude}° E</td>
                     <td className="px-6 py-4 text-right">
                       <div className="inline-flex gap-2.5">
                         <button
                           onClick={() => handleOpenEditModal(area)}
-                          className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition-colors"
-                          title="Edit Area"
+                          className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors"
+                          title="Edit Division"
                         >
                           <Edit2 size={14} />
                         </button>
                         <button
-                          onClick={() => handleDelete(area.id)}
+                          onClick={() => handleDelete(area.id || area.division_id)}
                           className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition-colors"
-                          title="Delete Area"
+                          title="Delete Division"
                         >
                           <Trash2 size={14} />
                         </button>
@@ -204,8 +223,8 @@ const AreaManagement = () => {
           </div>
         ) : (
           <div className="p-12 text-center text-gray-400">
-            <MapPin size={36} className="mx-auto stroke-[1.5] mb-2" />
-            <p className="text-xs font-semibold">No area records found.</p>
+            <MapPin size={36} className="mx-auto stroke-[1.5] mb-2 text-emerald-500" />
+            <p className="text-xs font-semibold">No division records found.</p>
           </div>
         )}
       </div>
@@ -214,7 +233,7 @@ const AreaManagement = () => {
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={isEditMode ? 'Edit Area Profile' : 'Add New Agricultural Area'}
+        title={isEditMode ? 'Edit Division Profile' : 'Register New Division'}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
@@ -225,44 +244,60 @@ const AreaManagement = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
+              Division Name
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Dambulla"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 text-xs font-medium bg-gray-50/50"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
               Province Name
             </label>
             <input
               type="text"
               required
-              placeholder="e.g. Western"
+              placeholder="e.g. Central"
               value={province}
               onChange={(e) => setProvince(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-blue-500 text-xs font-medium bg-gray-50/50"
+              className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 text-xs font-medium bg-gray-50/50"
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-              District Name
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Colombo"
-              value={district}
-              onChange={(e) => setDistrict(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-blue-500 text-xs font-medium bg-gray-50/50"
-            />
-          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
+                Latitude (lat)
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. 7.8608"
+                value={latitude}
+                onChange={(e) => setLatitude(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 text-xs font-medium bg-gray-50/50"
+              />
+            </div>
 
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-              City / Suburb
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Colombo Central"
-              value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-blue-500 text-xs font-medium bg-gray-50/50"
-            />
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
+                Longitude (lon)
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. 80.6517"
+                value={longitude}
+                onChange={(e) => setLongitude(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 text-xs font-medium bg-gray-50/50"
+              />
+            </div>
           </div>
 
           <div className="pt-2 flex justify-end gap-3">
@@ -275,9 +310,9 @@ const AreaManagement = () => {
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/10 hover:shadow-lg transition-all"
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-500/10 hover:shadow-lg transition-all"
             >
-              {isEditMode ? 'Save Changes' : 'Register Area'}
+              {isEditMode ? 'Save Changes' : 'Register Division'}
             </button>
           </div>
         </form>

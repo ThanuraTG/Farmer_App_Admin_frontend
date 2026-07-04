@@ -18,12 +18,12 @@ import {
 
 const MainLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [user, setUser] = useState({ name: 'Guest', role: 'USER' });
+  const [user, setUser] = useState({ name: 'Guest', role: 'farmer' });
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    const userString = localStorage.getItem('user');
+    const userString = sessionStorage.getItem('user');
     if (userString) {
       try {
         setUser(JSON.parse(userString));
@@ -34,8 +34,8 @@ const MainLayout = () => {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('user');
     navigate('/login');
   };
 
@@ -44,57 +44,57 @@ const MainLayout = () => {
       name: 'Dashboard',
       path: '/dashboard',
       icon: LayoutDashboard,
-      roles: ['ADMIN', 'MANAGER', 'DATA_ENTRY', 'USER']
+      roles: ['admin', 'manager', 'data_entry', 'farmer']
     },
     {
-      name: 'Areas',
+      name: 'Areas (Divisions)',
       path: '/areas',
       icon: MapPin,
-      roles: ['ADMIN', 'MANAGER']
+      roles: ['admin', 'manager']
     },
     {
-      name: 'Products',
+      name: 'Products (Crops)',
       path: '/products',
       icon: ShoppingBag,
-      roles: ['ADMIN', 'MANAGER']
+      roles: ['admin', 'manager', 'data_entry']
     },
     {
       name: 'Crop List',
       path: '/crops',
       icon: Sprout,
-      roles: ['ADMIN', 'MANAGER', 'DATA_ENTRY', 'USER']
+      roles: ['admin', 'manager', 'data_entry', 'farmer']
     },
     {
       name: 'Mobile Users',
       path: '/users',
       icon: Users,
-      roles: ['ADMIN']
+      roles: ['admin']
     },
     {
       name: 'Price Records',
       path: '/prices',
       icon: DollarSign,
-      roles: ['ADMIN', 'MANAGER', 'DATA_ENTRY', 'USER']
+      roles: ['admin', 'manager', 'data_entry', 'farmer']
     },
     {
       name: 'Demand & Stock',
       path: '/demand',
       icon: TrendingUp,
-      roles: ['ADMIN', 'MANAGER', 'DATA_ENTRY', 'USER']
+      roles: ['admin', 'manager', 'data_entry']
     },
     {
       name: 'Reports',
       path: '/reports',
       icon: BarChart3,
-      roles: ['ADMIN', 'MANAGER', 'DATA_ENTRY', 'USER']
+      roles: ['admin', 'manager', 'data_entry']
     }
   ];
 
-  const filteredMenuItems = menuItems.filter(item => item.roles.includes(user.role));
+  const filteredMenuItems = menuItems.filter(item => item.roles.includes(user.role?.toLowerCase()));
 
   const getPageTitle = () => {
     const current = menuItems.find(item => item.path === location.pathname);
-    return current ? current.name : 'Farmer Aswanna';
+    return current ? current.name : 'Digital Agriculture';
   };
 
   return (
@@ -117,11 +117,11 @@ const MainLayout = () => {
           {/* Sidebar Brand Logo */}
           <div className="h-16 flex items-center justify-between px-6 border-b border-gray-100">
             <Link to="/dashboard" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-sm shadow-blue-500/20">
-                A
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-green-600 flex items-center justify-center text-white font-bold text-lg shadow-sm shadow-emerald-500/20">
+                D
               </div>
-              <span className="font-extrabold text-lg bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                Farmer Aswanna
+              <span className="font-extrabold text-lg bg-gradient-to-r from-emerald-600 to-green-600 bg-clip-text text-transparent">
+                Digital Agri
               </span>
             </Link>
             <button 
@@ -145,11 +145,11 @@ const MainLayout = () => {
                   className={`
                     flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200
                     ${isActive 
-                      ? 'bg-blue-50 text-blue-600 shadow-sm shadow-blue-500/5' 
+                      ? 'bg-emerald-50 text-emerald-600 shadow-sm shadow-emerald-500/5' 
                       : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'}
                   `}
                 >
-                  <Icon size={18} className={isActive ? 'text-blue-600' : 'text-gray-400'} />
+                  <Icon size={18} className={isActive ? 'text-emerald-600' : 'text-gray-400'} />
                   <span>{item.name}</span>
                 </Link>
               );
@@ -160,24 +160,29 @@ const MainLayout = () => {
         {/* User Info & Sign Out */}
         <div className="p-4 border-t border-gray-100">
           <div className="flex items-center gap-3 px-4 py-3 mb-2 rounded-xl bg-gray-50 border border-gray-100">
-            <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+            <div className="w-9 h-9 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
               <UserIcon size={16} />
             </div>
             <div className="overflow-hidden">
               <h4 className="text-xs font-semibold text-gray-700 truncate">{user.name}</h4>
               <div className="flex items-center gap-1 mt-0.5">
-                {user.role === 'ADMIN' ? (
+                {user.role?.toLowerCase() === 'admin' ? (
                   <>
                     <Shield size={10} className="text-amber-500 fill-amber-500" />
                     <span className="text-[9px] font-extrabold text-amber-600 uppercase tracking-wider">Admin</span>
                   </>
-                ) : user.role === 'MANAGER' ? (
+                ) : user.role?.toLowerCase() === 'manager' ? (
                   <>
                     <Shield size={10} className="text-blue-500 fill-blue-500" />
                     <span className="text-[9px] font-extrabold text-blue-600 uppercase tracking-wider">Manager</span>
                   </>
+                ) : user.role?.toLowerCase() === 'data_entry' ? (
+                  <>
+                    <Shield size={10} className="text-purple-500 fill-purple-500" />
+                    <span className="text-[9px] font-extrabold text-purple-600 uppercase tracking-wider">Data Entry</span>
+                  </>
                 ) : (
-                  <span className="text-[9px] font-extrabold text-gray-500 uppercase tracking-wider">Data Entry User</span>
+                  <span className="text-[9px] font-extrabold text-gray-500 uppercase tracking-wider">Farmer</span>
                 )}
               </div>
             </div>

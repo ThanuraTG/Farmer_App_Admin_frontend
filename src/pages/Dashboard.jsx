@@ -64,12 +64,12 @@ const Dashboard = () => {
 
   const fetchFiltersData = async () => {
     try {
-      const [areasRes, productsRes] = await Promise.all([
+      const [areasRes, cropsRes] = await Promise.all([
         API.get('/areas'),
-        API.get('/products')
+        API.get('/crops')
       ]);
       setAreas(areasRes.data);
-      setProducts(productsRes.data);
+      setProducts(cropsRes.data);
     } catch (err) {
       console.error('Error fetching filter lists:', err);
     }
@@ -140,7 +140,7 @@ const Dashboard = () => {
       {/* Filters Panel */}
       <div className="p-4 bg-white border border-gray-100 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <Activity className="text-blue-600" size={20} />
+          <Activity className="text-emerald-600" size={20} />
           <h2 className="text-sm font-bold text-gray-800 uppercase tracking-wider">Dashboard Filters</h2>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -150,11 +150,11 @@ const Dashboard = () => {
             <select
               value={selectedArea}
               onChange={(e) => setSelectedArea(e.target.value)}
-              className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 focus:outline-none focus:border-blue-500"
+              className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 focus:outline-none focus:border-emerald-500"
             >
               <option value="">All Areas</option>
               {areas.map(a => (
-                <option key={a.id} value={a.id}>{a.city} ({a.district})</option>
+                <option key={a.id || a.division_id} value={a.id || a.division_id}>{a.name} ({a.province})</option>
               ))}
             </select>
           </div>
