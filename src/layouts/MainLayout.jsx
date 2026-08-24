@@ -13,7 +13,8 @@ import {
   User as UserIcon,
   Shield,
   Users,
-  Sprout
+  Sprout,
+  CloudSun
 } from 'lucide-react';
 
 const MainLayout = () => {
@@ -44,6 +45,12 @@ const MainLayout = () => {
       name: 'Dashboard',
       path: '/dashboard',
       icon: LayoutDashboard,
+      roles: ['admin', 'manager', 'data_entry', 'farmer']
+    },
+    {
+      name: 'Weather Updates',
+      path: '/weather',
+      icon: CloudSun,
       roles: ['admin', 'manager', 'data_entry', 'farmer']
     },
     {

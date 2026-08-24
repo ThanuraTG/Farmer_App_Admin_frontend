@@ -16,6 +16,7 @@ import DemandRecords from '../pages/DemandRecords';
 import Reports from '../pages/Reports';
 import UserManagement from '../pages/UserManagement';
 import CropList from '../pages/CropList';
+import WeatherView from '../pages/WeatherView';
 
 const AppRoutes = () => {
   return (
@@ -37,6 +38,7 @@ const AppRoutes = () => {
         <Route index element={<Navigate to="/dashboard" replace />} />
         
         <Route path="dashboard" element={<Dashboard />} />
+        <Route path="weather" element={<WeatherView />} />
         
         {/* Admin Only catalog pages */}
         <Route

@@ -62,7 +62,15 @@ const CropList = () => {
   });
 
   // Unique categories derived dynamically for tabs
-  const categories = ['ALL', 'Food Crops', 'Export & Commercial'];
+  const categories = ['ALL', ...new Set(crops.map(c => c.category).filter(Boolean))];
+
+  const categoryTranslations = {
+    'Food Crops': 'ආහාර බෝග (Food Crops)',
+    'Export & Commercial': 'අපනයන සහ වාණිජ බෝග (Export & Commercial)',
+    'Spice Crops': 'කුළුබඩු බෝග (Spice Crops)',
+    'Vegetables': 'එළවළු බෝග (Vegetables)',
+    'Fruits': 'පලතුරු බෝග (Fruits)'
+  };
 
   return (
     <div className="space-y-6">
@@ -100,7 +108,7 @@ const CropList = () => {
                   : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 shadow-sm'
               }`}
             >
-              {cat === 'ALL' ? 'සියල්ල (All Crops)' : cat}
+              {cat === 'ALL' ? 'සියල්ල (All Crops)' : (categoryTranslations[cat] || cat)}
             </button>
           ))}
         </div>

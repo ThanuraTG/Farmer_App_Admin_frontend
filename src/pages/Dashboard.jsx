@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   MapPin, 
   ShoppingBag, 
@@ -7,7 +8,12 @@ import {
   RefreshCw, 
   Boxes,
   Activity,
-  ArrowUpRight
+  ArrowUpRight,
+  CloudSun,
+  Sun,
+  CloudRain,
+  Droplets,
+  Wind
 } from 'lucide-react';
 import { 
   ResponsiveContainer, 
@@ -39,6 +45,7 @@ const Dashboard = () => {
   const [demandData, setDemandData] = useState([]);
   const [areas, setAreas] = useState([]);
   const [products, setProducts] = useState([]);
+  const [weatherInfo, setWeatherInfo] = useState(null);
 
   // Filter states
   const [selectedArea, setSelectedArea] = useState('');
@@ -70,8 +77,22 @@ const Dashboard = () => {
       ]);
       setAreas(areasRes.data);
       setProducts(cropsRes.data);
+
+      if (areasRes.data.length > 0) {
+        fetchWeatherForArea(areasRes.data[0].id || areasRes.data[0].division_id);
+      }
     } catch (err) {
       console.error('Error fetching filter lists:', err);
+    }
+  };
+
+  const fetchWeatherForArea = async (areaId) => {
+    if (!areaId) return;
+    try {
+      const res = await API.get('/weather', { params: { division_id: areaId } });
+      setWeatherInfo(res.data);
+    } catch (err) {
+      console.error('Error fetching weather info:', err);
     }
   };
 
@@ -93,6 +114,10 @@ const Dashboard = () => {
       setSummary(summaryRes.data);
       setPriceData(priceRes.data);
       setDemandData(demandRes.data);
+
+      if (selectedArea) {
+        fetchWeatherForArea(selectedArea);
+      }
     } catch (err) {
       console.error('Error fetching dashboard report data:', err);
     } finally {
@@ -198,6 +223,53 @@ const Dashboard = () => {
           </button>
         </div>
       </div>
+
+      {/* Dynamic Weather Telemetry Widget */}
+      {weatherInfo && weatherInfo.division && (
+        <div className="p-5 bg-gradient-to-r from-emerald-700 via-teal-800 to-indigo-900 rounded-2xl text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-md flex items-center justify-center shrink-0 border border-white/10">
+              <CloudSun size={26} className="text-amber-300" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded-full text-white">
+                  {weatherInfo.division.name} Division Weather
+                </span>
+                <span className="text-[10px] text-white/70 font-semibold">
+                  ({weatherInfo.division.province} Province)
+                </span>
+              </div>
+              <div className="flex items-baseline gap-3 mt-1">
+                <span className="text-2xl font-black">
+                  {(weatherInfo.temperature_celsius ?? weatherInfo.weather?.temperature_c ?? 28).toFixed(1)}°C
+                </span>
+                <span className="text-xs font-bold text-amber-200 capitalize">
+                  {typeof weatherInfo.condition === 'object' ? weatherInfo.condition.text : (typeof weatherInfo.weather_condition === 'string' ? weatherInfo.weather_condition : 'Sunny')}
+                </span>
+                <span className="text-[11px] text-white/80 border-l border-white/20 pl-3">
+                  Humidity: {(weatherInfo.humidity_percentage ?? weatherInfo.weather?.humidity_percent ?? 70)}%
+                </span>
+                <span className="text-[11px] text-white/80 border-l border-white/20 pl-3">
+                  Rainfall: {(weatherInfo.rainfall_mm ?? weatherInfo.weather?.rainfall_mm ?? 0).toFixed(1)} mm
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <p className="text-xs text-white/90 font-medium italic max-w-sm hidden lg:block">
+              "{weatherInfo.agricultural_recommendation || 'Ideal conditions for crop growth and field work.'}"
+            </p>
+            <Link
+              to="/weather"
+              className="px-4 py-2 bg-white/15 hover:bg-white/25 border border-white/20 text-white rounded-xl text-xs font-bold transition-all shadow-sm shrink-0"
+            >
+              Full Weather Details →
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Numerical Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
