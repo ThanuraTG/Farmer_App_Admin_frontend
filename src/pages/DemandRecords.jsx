@@ -48,8 +48,8 @@ const DemandRecords = () => {
       <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-2xl flex items-start gap-3 shadow-sm">
         <Sprout className="text-emerald-600 shrink-0 mt-0.5" size={18} />
         <div>
-          <h3 className="text-xs font-bold text-emerald-800 uppercase tracking-wide">Dynamic Cultivation Tracking (Stock vs Demand)</h3>
-          <p className="text-[11px] text-emerald-700/95 font-medium mt-1 leading-relaxed">
+          <h3 className="text-xs font-black text-emerald-400 uppercase tracking-wide">Dynamic Cultivation Tracking (Stock vs Demand)</h3>
+          <p className="text-[11px] text-slate-300 font-medium mt-1 leading-relaxed">
             This dashboard displays planned crop cultivation distributions compiled from farmer bookmark activities on the mobile app. 
             By monitoring which regions are planting which crops, administrators can detect and prevent regional overproduction risks (which crash market prices) before harvest.
           </p>
@@ -57,13 +57,13 @@ const DemandRecords = () => {
       </div>
 
       {/* Filter panel */}
-      <div className="p-4 bg-white border border-gray-100 rounded-2xl shadow-sm flex flex-wrap items-center gap-4">
+      <div className="p-4 bg-[#22242e] shadow-[6px_6px_14px_#121318,-6px_-6px_14px_#323544] border border-slate-800/40 rounded-3xl flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs font-semibold text-gray-400">Division:</span>
+          <span className="text-xs font-semibold text-slate-400">Division:</span>
           <select
             value={filterArea}
             onChange={(e) => setFilterArea(e.target.value)}
-            className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 focus:outline-none focus:border-emerald-500"
+            className="px-3.5 py-2 bg-[#1c1d25] border border-slate-800 rounded-2xl text-xs font-bold text-emerald-400 focus:outline-none focus:border-emerald-400 shadow-[inset_2px_2px_4px_#121318,inset_-2px_-2px_4px_#282a36]"
           >
             <option value="">All Divisions</option>
             {areas.map(a => (
@@ -73,11 +73,11 @@ const DemandRecords = () => {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="text-xs font-semibold text-gray-400">Crop:</span>
+          <span className="text-xs font-semibold text-slate-400">Crop:</span>
           <select
             value={filterCrop}
             onChange={(e) => setFilterCrop(e.target.value)}
-            className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 focus:outline-none focus:border-emerald-500"
+            className="px-3.5 py-2 bg-[#1c1d25] border border-slate-800 rounded-2xl text-xs font-bold text-emerald-400 focus:outline-none focus:border-emerald-400 shadow-[inset_2px_2px_4px_#121318,inset_-2px_-2px_4px_#282a36]"
           >
             <option value="">All Crops</option>
             {crops.map(c => (
@@ -90,7 +90,7 @@ const DemandRecords = () => {
           <button
             onClick={fetchData}
             disabled={loading}
-            className="p-1.5 bg-gray-50 text-gray-500 hover:bg-gray-100 rounded-xl transition-colors"
+            className="p-2 bg-[#1c1d25] text-slate-400 hover:text-emerald-400 rounded-xl transition-colors shadow-[2px_2px_4px_#121318,-2px_-2px_4px_#2e303c]"
             title="Reload metrics"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -100,21 +100,21 @@ const DemandRecords = () => {
 
       {/* Error alert */}
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-100 text-rose-700 rounded-2xl text-xs font-bold shadow-sm">
+        <div className="p-4 bg-rose-950/40 border border-rose-800/60 text-rose-400 rounded-2xl text-xs font-bold shadow-sm">
           {error}
         </div>
       )}
 
       {/* List Table Card */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden animate-fade-in">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-xs font-black text-gray-400 uppercase tracking-wider">Stock & Demand Distribution</h2>
-          <span className="text-[10px] bg-emerald-50 text-emerald-600 font-extrabold px-2 py-0.5 rounded-full">{demands.length} active monitors</span>
+      <div className="bg-[#22242e] shadow-[6px_6px_14px_#121318,-6px_-6px_14px_#323544] border border-slate-800/40 rounded-3xl overflow-hidden animate-fadeIn">
+        <div className="px-6 py-4 border-b border-slate-800/80 flex items-center justify-between">
+          <h2 className="text-xs font-black text-emerald-400 uppercase tracking-wider">Stock & Demand Distribution</h2>
+          <span className="text-[10px] bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-extrabold px-3 py-1 rounded-full">{demands.length} active monitors</span>
         </div>
 
         {loading && demands.length === 0 ? (
-          <div className="p-12 flex flex-col items-center justify-center text-gray-400">
-            <RefreshCw size={24} className="animate-spin mb-2" />
+          <div className="p-12 flex flex-col items-center justify-center text-slate-400">
+            <RefreshCw size={24} className="animate-spin mb-2 text-emerald-400" />
             <span className="text-xs font-medium">Analyzing database planned crop counts...</span>
           </div>
         ) : demands.length > 0 ? (

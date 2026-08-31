@@ -73,15 +73,31 @@ const PriceRecords = () => {
     setIsModalOpen(true);
   };
 
+  const getNumericVal = (val) => {
+    if (val === null || val === undefined) return 0;
+    if (typeof val === 'number') return isNaN(val) ? 0 : val;
+    if (typeof val === 'object') {
+      if (typeof val.average === 'number') return val.average;
+      if (typeof val.min === 'number') return val.min;
+      if (typeof val.max === 'number') return val.max;
+      return 0;
+    }
+    const p = parseFloat(val);
+    return isNaN(p) ? 0 : p;
+  };
+
   const handleOpenEditModal = (record) => {
     clearForm();
     setSelectedRecordId(record.id || record.price_id);
-    setCropId(record.crop_id?._id || record.crop_id);
-    setMarketLocation(record.market_location);
-    setPricePerKg(record.price_per_kg.toString());
+    const cId = typeof record.crop_id === 'object' ? record.crop_id?._id : record.crop_id;
+    setCropId(cId || '');
+    setMarketLocation(record.market_location || record.market || '');
+    const rawVal = record.price_per_kg ?? (typeof record.price === 'object' ? record.price?.average : record.price) ?? record.minPrice ?? 0;
+    setPricePerKg(getNumericVal(rawVal).toString());
     
-    if (record.price_date) {
-      setPriceDate(new Date(record.price_date).toISOString().substring(0, 10));
+    const dateVal = record.price_date || record.sourceDate || record.createdAt;
+    if (dateVal) {
+      setPriceDate(new Date(dateVal).toISOString().substring(0, 10));
     }
     
     setIsEditMode(true);
@@ -145,22 +161,22 @@ const PriceRecords = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 text-slate-100 bg-[#181920]">
       {/* Alert notifications */}
       {success && (
-        <div className="p-4 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-2xl text-xs font-bold leading-relaxed shadow-sm">
+        <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 rounded-2xl text-xs font-bold leading-relaxed shadow-sm">
           {success}
         </div>
       )}
 
       {/* Filter panel */}
-      <div className="p-4 bg-white border border-gray-100 rounded-2xl shadow-sm flex flex-wrap items-center gap-4">
+      <div className="p-4 bg-[#22242e] shadow-[6px_6px_14px_#121318,-6px_-6px_14px_#323544] border border-slate-800/40 rounded-3xl flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs font-semibold text-gray-400">Market Center:</span>
+          <span className="text-xs font-semibold text-slate-400">Market Center:</span>
           <select
             value={filterLocation}
             onChange={(e) => setFilterLocation(e.target.value)}
-            className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 focus:outline-none focus:border-emerald-500"
+            className="px-3.5 py-2 bg-[#1c1d25] border border-slate-800 rounded-2xl text-xs font-bold text-emerald-400 focus:outline-none focus:border-emerald-400 shadow-[inset_2px_2px_4px_#121318,inset_-2px_-2px_4px_#282a36]"
           >
             <option value="">All Market Centers</option>
             {divisions.map(d => (
@@ -174,11 +190,11 @@ const PriceRecords = () => {
         </div>
 
         <div className="flex items-center gap-1.5">
-          <span className="text-xs font-semibold text-gray-400">Crop:</span>
+          <span className="text-xs font-semibold text-slate-400">Crop:</span>
           <select
             value={filterCrop}
             onChange={(e) => setFilterCrop(e.target.value)}
-            className="px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 focus:outline-none focus:border-emerald-500"
+            className="px-3.5 py-2 bg-[#1c1d25] border border-slate-800 rounded-2xl text-xs font-bold text-emerald-400 focus:outline-none focus:border-emerald-400 shadow-[inset_2px_2px_4px_#121318,inset_-2px_-2px_4px_#282a36]"
           >
             <option value="">All Crops</option>
             {crops.map(c => (
@@ -191,7 +207,7 @@ const PriceRecords = () => {
           <button
             onClick={fetchData}
             disabled={loading}
-            className="p-1.5 bg-gray-50 text-gray-500 hover:bg-gray-100 rounded-xl transition-colors"
+            className="p-2 bg-[#1c1d25] text-slate-400 hover:text-emerald-400 rounded-xl transition-colors shadow-[2px_2px_4px_#121318,-2px_-2px_4px_#2e303c]"
             title="Reload prices"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -199,7 +215,7 @@ const PriceRecords = () => {
           
           <button
             onClick={handleOpenAddModal}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center gap-1 shadow-md shadow-emerald-500/10 hover:shadow-lg"
+            className="bg-gradient-to-r from-emerald-500 to-green-500 text-slate-950 font-black text-xs px-5 py-2.5 rounded-2xl transition-all flex items-center gap-1 shadow-[4px_4px_12px_rgba(16,185,129,0.35)] hover:opacity-90"
           >
             <Plus size={14} />
             <span>Record Price</span>
@@ -208,61 +224,65 @@ const PriceRecords = () => {
       </div>
 
       {/* List Table Card */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden animate-fade-in">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-xs font-black text-gray-400 uppercase tracking-wider">Market Price Logs</h2>
-          <span className="text-[10px] bg-emerald-50 text-emerald-600 font-extrabold px-2 py-0.5 rounded-full">{prices.length} Records</span>
+      <div className="bg-[#22242e] shadow-[6px_6px_14px_#121318,-6px_-6px_14px_#323544] border border-slate-800/40 rounded-3xl overflow-hidden animate-fadeIn">
+        <div className="px-6 py-4 border-b border-slate-800/80 flex items-center justify-between">
+          <h2 className="text-xs font-black text-emerald-400 uppercase tracking-wider">Market Price Logs</h2>
+          <span className="text-[10px] bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-extrabold px-3 py-1 rounded-full">{prices.length} Records</span>
         </div>
 
         {loading && prices.length === 0 ? (
-          <div className="p-12 flex flex-col items-center justify-center text-gray-400">
-            <RefreshCw size={24} className="animate-spin mb-2" />
+          <div className="p-12 flex flex-col items-center justify-center text-slate-400">
+            <RefreshCw size={24} className="animate-spin mb-2 text-emerald-400" />
             <span className="text-xs font-medium">Loading price records...</span>
           </div>
         ) : prices.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="bg-gray-50/75 border-b border-gray-100 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                  <th className="px-6 py-3.5">Crop</th>
-                  <th className="px-6 py-3.5">Market Center Location</th>
-                  <th className="px-6 py-3.5">Log Date</th>
-                  <th className="px-6 py-3.5 text-right">Price per kg</th>
-                  <th className="px-6 py-3.5">Logged By</th>
-                  <th className="px-6 py-3.5 text-right">Actions</th>
+                <tr className="bg-[#1c1d25] border-b border-slate-800 text-[10px] font-black text-slate-400 uppercase tracking-wider">
+                  <th className="px-6 py-4">Crop</th>
+                  <th className="px-6 py-4">Market Center Location</th>
+                  <th className="px-6 py-4">Log Date</th>
+                  <th className="px-6 py-4 text-right">Price per kg</th>
+                  <th className="px-6 py-4">Logged By</th>
+                  <th className="px-6 py-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-xs font-medium text-gray-700">
+              <tbody className="divide-y divide-slate-800/60 text-xs font-medium text-slate-200">
                 {prices.map((record) => {
-                  const cropObj = record.crop_id;
-                  const pName = cropObj ? cropObj.name : 'Unknown Crop';
-                  const pCategory = cropObj ? cropObj.category : 'Unknown Category';
-                  const loggedBy = record.added_by_user_id ? record.added_by_user_id.username : 'System';
+                  const cropObj = typeof record.crop_id === 'object' && record.crop_id ? record.crop_id : null;
+                  const pName = cropObj ? cropObj.name : (typeof record.crop === 'string' ? record.crop : 'Unknown Crop');
+                  const pCategory = cropObj ? cropObj.category : 'General';
+                  const marketLoc = record.market_location || record.market || 'Unknown Market';
+                  const rawPrice = record.price_per_kg ?? (typeof record.price === 'object' ? record.price?.average : record.price) ?? record.minPrice ?? 0;
+                  const numPrice = getNumericVal(rawPrice);
+                  const loggedBy = record.added_by_user_id ? (record.added_by_user_id.username || 'Staff') : (record.source || 'HARTI/CBSL System');
+                  const displayDate = record.price_date || record.sourceDate || record.createdAt;
 
                   return (
-                    <tr key={record.id || record.price_id} className="hover:bg-gray-50/50 transition-colors">
+                    <tr key={record.id || record.price_id || Math.random()} className="hover:bg-slate-800/40 transition-colors border-b border-slate-800/60">
                       <td className="px-6 py-4">
-                        <span className="block font-bold text-gray-800">{pName}</span>
+                        <span className="block font-bold text-white">{pName}</span>
                         <span className="text-[10px] text-gray-400 uppercase font-bold tracking-wide">{pCategory}</span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-1 text-gray-700 font-semibold">
                           <MapPin size={12} className="text-emerald-500" />
-                          <span>{record.market_location}</span>
+                          <span>{marketLoc}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-1.5 text-gray-500 font-semibold">
                           <Calendar size={12} className="text-gray-400" />
-                          <span>{new Date(record.price_date).toLocaleDateString(undefined, {
+                          <span>{displayDate ? new Date(displayDate).toLocaleDateString(undefined, {
                             year: 'numeric',
                             month: 'short',
                             day: 'numeric'
-                          })}</span>
+                          }) : 'N/A'}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 font-black text-right text-emerald-600">
-                        Rs. {record.price_per_kg.toFixed(2)}
+                        Rs. {numPrice.toFixed(2)}
                       </td>
                       <td className="px-6 py-4 font-semibold text-gray-400">
                         👤 {loggedBy}

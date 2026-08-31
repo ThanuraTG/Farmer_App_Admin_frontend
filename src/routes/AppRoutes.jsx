@@ -9,71 +9,50 @@ import MainLayout from '../layouts/MainLayout';
 import Login from '../pages/Login';
 import Register from '../pages/Register';
 import Dashboard from '../pages/Dashboard';
-import AreaManagement from '../pages/AreaManagement';
-import ProductManagement from '../pages/ProductManagement';
-import PriceRecords from '../pages/PriceRecords';
-import DemandRecords from '../pages/DemandRecords';
-import Reports from '../pages/Reports';
 import UserManagement from '../pages/UserManagement';
-import CropList from '../pages/CropList';
-import WeatherView from '../pages/WeatherView';
+import LocationManagement from '../pages/LocationManagement';
+import CropManagement from '../pages/CropManagement';
+import EconomicCentreManagement from '../pages/EconomicCentreManagement';
+import MarketPrices from '../pages/MarketPrices';
+import CultivationPlanMonitoring from '../pages/CultivationPlanMonitoring';
+import SupplyAnalysisView from '../pages/SupplyAnalysisView';
+import AdvisoriesNotifications from '../pages/AdvisoriesNotifications';
+import RuleSettings from '../pages/RuleSettings';
+import Reports from '../pages/Reports';
 
 const AppRoutes = () => {
   return (
     <Routes>
-      {/* Public Routes */}
+      {/* Public Authentication Routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
-      {/* Protected Main Application Layout Routes */}
+      {/* Protected Admin Application Routes */}
       <Route
         path="/"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireAdmin={true}>
             <MainLayout />
           </ProtectedRoute>
         }
       >
-        {/* Default route redirects to dashboard */}
         <Route index element={<Navigate to="/dashboard" replace />} />
         
         <Route path="dashboard" element={<Dashboard />} />
-        <Route path="weather" element={<WeatherView />} />
-        
-        {/* Admin Only catalog pages */}
-        <Route
-          path="areas"
-          element={
-            <ProtectedRoute requireAdmin={true}>
-              <AreaManagement />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="products"
-          element={
-            <ProtectedRoute requireAdmin={true}>
-              <ProductManagement />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="users"
-          element={
-            <ProtectedRoute requireAdmin={true}>
-              <UserManagement />
-            </ProtectedRoute>
-          }
-        />
-
-        {/* Regular Protected pages */}
-        <Route path="prices" element={<PriceRecords />} />
-        <Route path="demand" element={<DemandRecords />} />
+        <Route path="users" element={<UserManagement />} />
+        <Route path="locations" element={<LocationManagement />} />
+        <Route path="crops" element={<CropManagement />} />
+        <Route path="economic-centres" element={<EconomicCentreManagement />} />
+        <Route path="market-prices" element={<MarketPrices />} />
+        <Route path="cultivation-plans" element={<CultivationPlanMonitoring />} />
+        <Route path="supply-analysis" element={<SupplyAnalysisView />} />
+        <Route path="advisories" element={<AdvisoriesNotifications />} />
+        <Route path="notifications" element={<AdvisoriesNotifications />} />
+        <Route path="settings" element={<RuleSettings />} />
         <Route path="reports" element={<Reports />} />
-        <Route path="crops" element={<CropList />} />
       </Route>
 
-      {/* Fallback Catch-all Route */}
+      {/* Catch-all Fallback */}
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );

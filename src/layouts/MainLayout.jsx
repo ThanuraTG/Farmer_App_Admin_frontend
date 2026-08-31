@@ -1,25 +1,28 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  MapPin, 
-  ShoppingBag, 
-  DollarSign, 
-  TrendingUp, 
-  BarChart3, 
-  LogOut, 
-  Menu, 
-  X, 
-  User as UserIcon,
-  Shield,
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  LayoutDashboard,
   Users,
   Sprout,
-  CloudSun
+  Store,
+  Building2,
+  CalendarCheck,
+  PieChart,
+  CloudSun,
+  Bell,
+  MapPin,
+  Sliders,
+  BarChart3,
+  LogOut,
+  Menu,
+  X,
+  User as UserIcon,
+  Shield
 } from 'lucide-react';
 
 const MainLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [user, setUser] = useState({ name: 'Guest', role: 'farmer' });
+  const [user, setUser] = useState({ fullName: 'Administrator', role: 'admin' });
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -27,7 +30,8 @@ const MainLayout = () => {
     const userString = sessionStorage.getItem('user');
     if (userString) {
       try {
-        setUser(JSON.parse(userString));
+        const parsed = JSON.parse(userString);
+        setUser(parsed);
       } catch (e) {
         console.error('Error parsing user data', e);
       }
@@ -41,107 +45,70 @@ const MainLayout = () => {
   };
 
   const menuItems = [
-    {
-      name: 'Dashboard',
-      path: '/dashboard',
-      icon: LayoutDashboard,
-      roles: ['admin', 'manager', 'data_entry', 'farmer']
-    },
-    {
-      name: 'Weather Updates',
-      path: '/weather',
-      icon: CloudSun,
-      roles: ['admin', 'manager', 'data_entry', 'farmer']
-    },
-    {
-      name: 'Areas (Divisions)',
-      path: '/areas',
-      icon: MapPin,
-      roles: ['admin', 'manager']
-    },
-    {
-      name: 'Products (Crops)',
-      path: '/products',
-      icon: ShoppingBag,
-      roles: ['admin', 'manager', 'data_entry']
-    },
-    {
-      name: 'Crop List',
-      path: '/crops',
-      icon: Sprout,
-      roles: ['admin', 'manager', 'data_entry', 'farmer']
-    },
-    {
-      name: 'Mobile Users',
-      path: '/users',
-      icon: Users,
-      roles: ['admin']
-    },
-    {
-      name: 'Price Records',
-      path: '/prices',
-      icon: DollarSign,
-      roles: ['admin', 'manager', 'data_entry', 'farmer']
-    },
-    {
-      name: 'Demand & Stock',
-      path: '/demand',
-      icon: TrendingUp,
-      roles: ['admin', 'manager', 'data_entry']
-    },
-    {
-      name: 'Reports',
-      path: '/reports',
-      icon: BarChart3,
-      roles: ['admin', 'manager', 'data_entry']
-    }
+    { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+    { name: 'Farmers', path: '/users', icon: Users },
+    { name: 'Crop Master & Cultivation', path: '/crops', icon: Sprout },
+    { name: 'Market Prices & CSV Import', path: '/market-prices', icon: Store },
+    { name: 'Economic Centres', path: '/economic-centres', icon: Building2 },
+    { name: 'Cultivation Plans', path: '/cultivation-plans', icon: CalendarCheck },
+    { name: 'Indicative Supply Analysis', path: '/supply-analysis', icon: PieChart },
+    { name: 'Weather & Advisories', path: '/advisories', icon: CloudSun },
+    { name: 'Notifications', path: '/notifications', icon: Bell },
+    { name: 'Location Hierarchy', path: '/locations', icon: MapPin },
+    { name: 'Decision Support Rules', path: '/settings', icon: Sliders },
+    { name: 'Reports & Export', path: '/reports', icon: BarChart3 }
   ];
-
-  const filteredMenuItems = menuItems.filter(item => item.roles.includes(user.role?.toLowerCase()));
 
   const getPageTitle = () => {
     const current = menuItems.find(item => item.path === location.pathname);
-    return current ? current.name : 'Digital Agriculture';
+    return current ? current.name : 'Digital Agriculture Admin';
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen bg-[#181920] text-slate-100 flex">
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
-        <div 
-          className="fixed inset-0 z-40 bg-gray-900/40 backdrop-blur-sm lg:hidden"
+        <div
+          className="fixed inset-0 z-40 bg-black/70 backdrop-blur-md lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar Navigation */}
-      <aside className={`
-        fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-100 flex flex-col justify-between
+      <aside
+        className={`
+        fixed inset-y-0 left-0 z-50 w-64 bg-[#1e202a] border-r border-slate-800/80 flex flex-col justify-between
         transition-transform duration-300 lg:static lg:translate-x-0
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
-      `}>
+      `}
+      >
         <div>
-          {/* Sidebar Brand Logo */}
-          <div className="h-16 flex items-center justify-between px-6 border-b border-gray-100">
-            <Link to="/dashboard" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-green-600 flex items-center justify-center text-white font-bold text-lg shadow-sm shadow-emerald-500/20">
-                D
+          {/* Brand Header */}
+          <div className="h-20 flex items-center justify-between px-6 border-b border-slate-800/80">
+            <Link to="/dashboard" className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-green-400 flex items-center justify-center text-slate-950 font-black text-xl shadow-lg shadow-emerald-500/20">
+                FA
               </div>
-              <span className="font-extrabold text-lg bg-gradient-to-r from-emerald-600 to-green-600 bg-clip-text text-transparent">
-                Digital Agri
-              </span>
+              <div>
+                <span className="font-black text-base text-white tracking-wide block">
+                  Farmer Aswanna
+                </span>
+                <span className="text-[10px] text-emerald-400 font-extrabold uppercase tracking-widest block -mt-0.5">
+                  Web Admin Panel
+                </span>
+              </div>
             </Link>
-            <button 
-              className="p-1 rounded-lg hover:bg-gray-100 lg:hidden text-gray-500"
+            <button
+              className="p-2 rounded-xl bg-[#252834] text-slate-400 hover:text-emerald-400 lg:hidden"
               onClick={() => setSidebarOpen(false)}
             >
               <X size={18} />
             </button>
           </div>
 
-          {/* Nav Links */}
-          <nav className="p-4 space-y-1">
-            {filteredMenuItems.map((item) => {
+          {/* Navigation Links */}
+          <nav className="p-3 space-y-1 overflow-y-auto max-h-[calc(100vh-160px)]">
+            {menuItems.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.path;
               return (
@@ -150,86 +117,75 @@ const MainLayout = () => {
                   to={item.path}
                   onClick={() => setSidebarOpen(false)}
                   className={`
-                    flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200
-                    ${isActive 
-                      ? 'bg-emerald-50 text-emerald-600 shadow-sm shadow-emerald-500/5' 
-                      : 'text-gray-500 hover:text-gray-900 hover:bg-gray-50'}
+                    flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all duration-150
+                    ${
+                      isActive
+                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                        : 'text-slate-400 hover:text-white hover:bg-[#252835]'
+                    }
                   `}
                 >
-                  <Icon size={18} className={isActive ? 'text-emerald-600' : 'text-gray-400'} />
-                  <span>{item.name}</span>
+                  <Icon size={16} className={isActive ? 'text-emerald-400' : 'text-slate-400'} />
+                  <span className="truncate">{item.name}</span>
                 </Link>
               );
             })}
           </nav>
         </div>
 
-        {/* User Info & Sign Out */}
-        <div className="p-4 border-t border-gray-100">
-          <div className="flex items-center gap-3 px-4 py-3 mb-2 rounded-xl bg-gray-50 border border-gray-100">
-            <div className="w-9 h-9 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
-              <UserIcon size={16} />
+        {/* Admin Footer */}
+        <div className="p-4 border-t border-slate-800/80">
+          <div className="flex items-center gap-3 px-3 py-2.5 mb-2.5 rounded-xl bg-[#22242e] border border-slate-800/60">
+            <div className="w-8 h-8 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-xs">
+              <UserIcon size={14} />
             </div>
             <div className="overflow-hidden">
-              <h4 className="text-xs font-semibold text-gray-700 truncate">{user.name}</h4>
+              <h4 className="text-xs font-extrabold text-slate-200 truncate">{user.fullName || user.username || 'Admin User'}</h4>
               <div className="flex items-center gap-1 mt-0.5">
-                {user.role?.toLowerCase() === 'admin' ? (
-                  <>
-                    <Shield size={10} className="text-amber-500 fill-amber-500" />
-                    <span className="text-[9px] font-extrabold text-amber-600 uppercase tracking-wider">Admin</span>
-                  </>
-                ) : user.role?.toLowerCase() === 'manager' ? (
-                  <>
-                    <Shield size={10} className="text-blue-500 fill-blue-500" />
-                    <span className="text-[9px] font-extrabold text-blue-600 uppercase tracking-wider">Manager</span>
-                  </>
-                ) : user.role?.toLowerCase() === 'data_entry' ? (
-                  <>
-                    <Shield size={10} className="text-purple-500 fill-purple-500" />
-                    <span className="text-[9px] font-extrabold text-purple-600 uppercase tracking-wider">Data Entry</span>
-                  </>
-                ) : (
-                  <span className="text-[9px] font-extrabold text-gray-500 uppercase tracking-wider">Farmer</span>
-                )}
+                <Shield size={10} className="text-emerald-400 fill-emerald-400" />
+                <span className="text-[9px] font-black text-emerald-400 uppercase tracking-wider">{user.role || 'Admin'}</span>
               </div>
             </div>
           </div>
-          
+
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold text-rose-500 hover:text-rose-600 hover:bg-rose-50/50 transition-all duration-200"
+            className="flex w-full items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-[#22242e] text-rose-400 hover:bg-rose-500/10 transition-colors"
           >
-            <LogOut size={18} className="text-rose-400" />
+            <LogOut size={15} />
             <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
-      {/* Main Content Pane */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Navbar */}
-        <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-6 sticky top-0 z-30">
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 bg-[#181920]">
+        {/* Top Bar */}
+        <header className="h-20 bg-[#1e202a]/90 backdrop-blur-md border-b border-slate-800/80 flex items-center justify-between px-6 sticky top-0 z-30">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-500 lg:hidden"
+              className="p-2 rounded-xl bg-[#252835] text-slate-300 hover:text-emerald-400 lg:hidden"
             >
               <Menu size={20} />
             </button>
-            <h1 className="font-bold text-lg text-gray-800 tracking-tight">
-              {getPageTitle()}
-            </h1>
+            <div>
+              <h1 className="font-black text-lg sm:text-xl text-white tracking-wide">
+                {getPageTitle()}
+              </h1>
+              <p className="text-[11px] text-emerald-400/90 font-semibold">BSc Research Control Center • Single Shared Backend REST API</p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex flex-col text-right">
-              <span className="text-xs font-semibold text-gray-700">{user.email}</span>
-              <span className="text-[10px] text-gray-400 font-medium">Logged in session</span>
+          <div className="hidden sm:flex items-center gap-3">
+            <div className="text-right px-3.5 py-1.5 rounded-xl bg-[#22242e] border border-slate-800/60">
+              <span className="text-xs font-extrabold text-slate-200 block">{user.mobile || 'System Admin'}</span>
+              <span className="text-[9px] text-emerald-400 font-extrabold uppercase tracking-widest">Authorized Session</span>
             </div>
           </div>
         </header>
 
-        {/* Content Body Router Outlet */}
+        {/* Page Body */}
         <main className="p-6 max-w-[1600px] w-full mx-auto flex-1">
           <Outlet />
         </main>

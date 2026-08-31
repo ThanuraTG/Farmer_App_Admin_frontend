@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Lock, LogIn, ArrowRight } from 'lucide-react';
+import { Mail, Lock, LogIn, ArrowRight, User } from 'lucide-react';
 import API from '../api/axios';
 
 const Login = () => {
-  const [email, setEmail] = useState('');
+  const [mobileOrEmail, setMobileOrEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -20,8 +20,8 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email || !password) {
-      setError('Please enter both email and password.');
+    if (!mobileOrEmail || !password) {
+      setError('Please enter both mobile number/email and password.');
       return;
     }
 
@@ -29,15 +29,29 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const response = await API.post('/auth/admin-login', { email, password });
+      const response = await API.post('/auth/login', {
+        mobile: mobileOrEmail,
+        email: mobileOrEmail,
+        password
+      });
+
+      const data = response.data;
+      const userObj = data.user || data.data?.user || {};
+      const userRole = (userObj.role || data.role || '').toLowerCase();
+
+      if (userRole !== 'admin') {
+        setError('Access denied. Administrator privileges are required to access this portal.');
+        setLoading(false);
+        return;
+      }
       
       // Store credentials in sessionStorage per security guidelines
-      sessionStorage.setItem('token', response.data.token);
+      sessionStorage.setItem('token', data.token || data.data?.token);
       sessionStorage.setItem('user', JSON.stringify({
-        id: response.data.user_id,
-        name: response.data.username,
-        email: response.data.email,
-        role: response.data.role
+        id: userObj._id || userObj.id || data.user_id,
+        fullName: userObj.fullName || userObj.username || data.username || 'Admin User',
+        mobile: userObj.mobile || data.email,
+        role: userRole
       }));
 
       // Redirect to dashboard
@@ -54,102 +68,72 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-tr from-emerald-50 via-green-50/50 to-teal-50/30 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-gray-100 shadow-xl shadow-green-500/5 p-8 relative overflow-hidden animate-fade-in">
+    <div className="min-h-screen bg-[#181920] flex items-center justify-center p-4 text-slate-100">
+      <div className="w-full max-w-md bg-[#22242e] rounded-3xl border border-slate-800/40 shadow-[8px_8px_20px_#101115,-8px_-8px_20px_#343747] p-8 relative overflow-hidden animate-fadeIn">
         
         {/* Visual Brand Accents */}
-        <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-100/40 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-green-100/40 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -top-10 -right-10 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -bottom-10 -left-10 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none" />
 
         {/* Heading */}
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-green-600 flex items-center justify-center text-white font-black text-2xl mx-auto shadow-md shadow-green-500/20 mb-4">
-            DA
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-green-500 flex items-center justify-center text-slate-950 font-black text-2xl mx-auto shadow-[4px_4px_12px_rgba(16,185,129,0.35)] mb-4">
+            FA
           </div>
-          <h2 className="text-2xl font-black text-gray-800 tracking-tight">Digital Agriculture</h2>
-          <p className="text-gray-400 text-xs font-semibold mt-1">
-            Admin Control Panel
+          <h2 className="text-2xl font-black text-white tracking-tight">Farmer Aswanna</h2>
+          <p className="text-slate-400 text-xs font-semibold mt-1">
+            Official Web Admin Portal Sign In
           </p>
         </div>
 
+        {/* Error message */}
         {error && (
-          <div className="mb-6 p-4 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl text-xs font-semibold leading-relaxed">
+          <div className="mb-6 p-4 bg-rose-950/40 border border-rose-800/60 rounded-2xl text-rose-400 text-xs font-bold shadow-sm">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Email field */}
+        {/* Login form */}
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
-              Email Address
-            </label>
+            <label className="block text-xs font-extrabold text-slate-400 uppercase mb-1.5">Mobile Number / Email</label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                <Mail size={16} />
-              </div>
+              <User size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
-                type="email"
+                type="text"
                 required
-                placeholder="name@company.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-blue-500 text-sm font-medium transition-colors bg-gray-50/50"
+                value={mobileOrEmail}
+                onChange={(e) => setMobileOrEmail(e.target.value)}
+                placeholder="Enter mobile (e.g. 0770000000) or email..."
+                className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#1c1d25] border border-slate-800 focus:outline-none focus:border-emerald-400 text-xs font-semibold text-slate-100 placeholder-slate-500 shadow-[inset_2px_2px_5px_#121318,inset_-2px_-2px_5px_#282a36]"
               />
             </div>
           </div>
 
-          {/* Password field */}
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">
-              Password
-            </label>
+            <label className="block text-xs font-extrabold text-slate-400 uppercase mb-1.5">Password</label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                <Lock size={16} />
-              </div>
+              <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="password"
                 required
-                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:border-blue-500 text-sm font-medium transition-colors bg-gray-50/50"
+                placeholder="••••••••••••"
+                className="w-full pl-11 pr-4 py-3 rounded-2xl bg-[#1c1d25] border border-slate-800 focus:outline-none focus:border-emerald-400 text-xs font-semibold text-slate-100 placeholder-slate-500 shadow-[inset_2px_2px_5px_#121318,inset_-2px_-2px_5px_#282a36]"
               />
             </div>
           </div>
 
-          {/* Submit button */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-3.5 rounded-xl transition-all duration-200 shadow-md shadow-blue-500/10 hover:shadow-lg flex items-center justify-center gap-2"
+            className="w-full mt-2 py-3.5 bg-gradient-to-r from-emerald-500 to-green-500 text-slate-950 font-black rounded-2xl text-xs tracking-wider uppercase shadow-[4px_4px_12px_rgba(16,185,129,0.35)] hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {loading ? (
-              <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <>
-                <span>Sign In</span>
-                <LogIn size={16} />
-              </>
-            )}
+            <span>{loading ? 'Authenticating...' : 'Sign In to Admin Portal'}</span>
+            {!loading && <ArrowRight size={16} />}
           </button>
         </form>
-
-        {/* Register link */}
-        <div className="mt-8 pt-6 border-t border-gray-100 text-center">
-          <p className="text-gray-500 text-xs font-semibold">
-            Don't have an account?{' '}
-            <Link 
-              to="/register" 
-              className="text-blue-600 hover:text-blue-700 inline-flex items-center gap-0.5 hover:underline"
-            >
-              <span>Create one now</span>
-              <ArrowRight size={12} />
-            </Link>
-          </p>
-        </div>
-
       </div>
     </div>
   );

@@ -4,31 +4,98 @@
 
 @layer base {
   body {
-    @apply bg-gray-50 text-gray-900 antialiased font-sans;
+    background-color: #181920;
+    color: #f1f5f9;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
 }
 
-/* Custom Scrollbar for sleek UX */
+/* Custom Dark Neumorphic Emerald Design Kit Utilities */
+@layer utilities {
+  /* Flat Dark Neumorphic Card */
+  .neumorph-card {
+    background: #22242e;
+    box-shadow: 6px 6px 14px #121318, -6px -6px 14px #323544;
+    border-radius: 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.03);
+  }
+
+  /* Interactive Outset Neumorphic Button */
+  .neumorph-btn {
+    background: #22242e;
+    box-shadow: 4px 4px 10px #121318, -4px -4px 10px #323544;
+    color: #e2e8f0;
+    transition: all 0.2s ease-in-out;
+  }
+  .neumorph-btn:hover {
+    box-shadow: 6px 6px 14px #101115, -6px -6px 14px #343747;
+    color: #10b981;
+  }
+  .neumorph-btn:active {
+    box-shadow: inset 3px 3px 6px #121318, inset -3px -3px 6px #323544;
+  }
+
+  /* Vibrant Emerald Green Active Button */
+  .neumorph-btn-accent {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    box-shadow: 4px 4px 12px rgba(16, 185, 129, 0.35), -2px -2px 8px rgba(255, 255, 255, 0.1);
+    color: #0f172a;
+    font-weight: 800;
+    transition: all 0.2s ease-in-out;
+  }
+  .neumorph-btn-accent:hover {
+    background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+    box-shadow: 6px 6px 16px rgba(16, 185, 129, 0.45);
+    transform: translateY(-1px);
+  }
+  .neumorph-btn-accent:active {
+    box-shadow: inset 2px 2px 6px rgba(0, 0, 0, 0.4);
+    transform: translateY(0);
+  }
+
+  /* Recessed Inset Input Box */
+  .neumorph-input {
+    background: #1c1d25;
+    box-shadow: inset 3px 3px 6px #121318, inset -3px -3px 6px #282a36;
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+  }
+  .neumorph-input:focus {
+    outline: none;
+    border-color: rgba(16, 185, 129, 0.6);
+    box-shadow: inset 3px 3px 6px #121318, inset -3px -3px 6px #282a36, 0 0 0 2px rgba(16, 185, 129, 0.25);
+  }
+
+  /* Emerald Badge Pill */
+  .neumorph-badge-emerald {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+}
+
+/* Custom Sleek Dark Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #181920;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #2d303e;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #10b981;
 }
 
-/* Custom fade-in micro-animations */
+/* Custom Fade-in Micro Animation */
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -36,8 +103,8 @@
   }
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.3s ease-out forwards;
+.animate-fadeIn {
+  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Print layout for clean PDF exports */
@@ -51,15 +118,8 @@
     max-width: 100% !important;
     width: 100% !important;
   }
-  body, .min-h-screen, .bg-gray-50 {
+  body {
     background: white !important;
     color: black !important;
-  }
-  .shadow-sm, .shadow-md, .shadow-xl {
-    box-shadow: none !important;
-  }
-  table {
-    width: 100% !important;
-    border-collapse: collapse !important;
   }
 }

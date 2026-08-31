@@ -7,7 +7,7 @@ const API = axios.create({
   },
 });
 
-// Request Interceptor to add Authorization Token
+// Request Interceptor: Attach Authorization Bearer Token
 API.interceptors.request.use(
   (config) => {
     const token = sessionStorage.getItem('token');
@@ -16,17 +16,14 @@ API.interceptors.request.use(
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Response Interceptor to handle expired tokens or unauthenticated errors
+// Response Interceptor: Handle 401 Unauthorized / Token Expiry
 API.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      // Clear token and redirect to login if unauthorized
       sessionStorage.removeItem('token');
       sessionStorage.removeItem('user');
       if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {

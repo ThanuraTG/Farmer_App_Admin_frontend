@@ -17,7 +17,8 @@ const ProductManagement = () => {
   
   // Fields state (aligned with Crop schema)
   const [name, setName] = useState('');
-  const [category, setCategory] = useState('Food Crops');
+  const [nameSi, setNameSi] = useState('');
+  const [category, setCategory] = useState('Paddy / Cereals');
   const [description, setDescription] = useState('');
   const [season, setSeason] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -51,7 +52,8 @@ const ProductManagement = () => {
 
   const clearForm = () => {
     setName('');
-    setCategory('Food Crops');
+    setNameSi('');
+    setCategory('Paddy / Cereals');
     setDescription('');
     setSeason('');
     setImageUrl('');
@@ -74,7 +76,8 @@ const ProductManagement = () => {
     clearForm();
     setSelectedCropId(crop.id || crop.crop_id);
     setName(crop.name);
-    setCategory(crop.category || 'Food Crops');
+    setNameSi(crop.nameSi || crop.name_si || '');
+    setCategory(crop.category || 'Paddy / Cereals');
     setDescription(crop.description || '');
     setSeason(crop.season || '');
     setImageUrl(crop.image_url || '');
@@ -107,6 +110,7 @@ const ProductManagement = () => {
     try {
       const cropPayload = {
         name,
+        nameSi,
         category,
         description,
         season,
@@ -165,6 +169,7 @@ const ProductManagement = () => {
     const query = searchQuery.toLowerCase();
     return (
       crop.name.toLowerCase().includes(query) ||
+      (crop.nameSi && crop.nameSi.toLowerCase().includes(query)) ||
       crop.category.toLowerCase().includes(query) ||
       (crop.season && crop.season.toLowerCase().includes(query))
     );
@@ -183,7 +188,7 @@ const ProductManagement = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {/* Search */}
         <div className="relative w-full sm:max-w-xs">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
             <Search size={16} />
           </div>
           <input
@@ -191,14 +196,14 @@ const ProductManagement = () => {
             placeholder="Search crop name, category, season..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 text-xs font-medium bg-white"
+            className="w-full pl-11 pr-4 py-2.5 rounded-2xl bg-[#1c1d25] border border-slate-800 focus:outline-none focus:border-emerald-400 text-xs font-semibold text-slate-100 shadow-[inset_2px_2px_5px_#121318,inset_-2px_-2px_5px_#282a36]"
           />
         </div>
 
         {/* Action Button */}
         <button
           onClick={handleOpenAddModal}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all duration-200 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/10 hover:shadow-lg"
+          className="bg-gradient-to-r from-emerald-500 to-green-500 text-slate-950 font-black text-xs px-5 py-2.5 rounded-2xl transition-all duration-200 flex items-center justify-center gap-1.5 shadow-[4px_4px_12px_rgba(16,185,129,0.35)] hover:opacity-90"
         >
           <Plus size={16} />
           <span>Add Crop</span>
@@ -206,22 +211,22 @@ const ProductManagement = () => {
       </div>
 
       {/* Main Table Card */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden animate-fade-in">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-xs font-black text-gray-400 uppercase tracking-wider">Crop Catalog</h2>
-          <span className="text-[10px] bg-emerald-50 text-emerald-600 font-extrabold px-2 py-0.5 rounded-full">{filteredCrops.length} Total</span>
+      <div className="bg-[#22242e] shadow-[6px_6px_14px_#121318,-6px_-6px_14px_#323544] border border-slate-800/40 rounded-3xl overflow-hidden animate-fadeIn">
+        <div className="px-6 py-4 border-b border-slate-800/80 flex items-center justify-between">
+          <h2 className="text-xs font-black text-emerald-400 uppercase tracking-wider">Crop Catalog</h2>
+          <span className="text-[10px] bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-extrabold px-3 py-1 rounded-full">{filteredCrops.length} Total</span>
         </div>
 
         {loading && crops.length === 0 ? (
-          <div className="p-12 flex flex-col items-center justify-center text-gray-400">
-            <RefreshCw size={24} className="animate-spin mb-2" />
+          <div className="p-12 flex flex-col items-center justify-center text-slate-400">
+            <RefreshCw size={24} className="animate-spin mb-2 text-emerald-400" />
             <span className="text-xs font-medium">Loading crops...</span>
           </div>
         ) : filteredCrops.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="bg-gray-50/75 border-b border-gray-100 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                <tr className="border-b border-slate-800/80 text-[10px] font-black text-emerald-400 uppercase tracking-wider bg-[#1c1d25]">
                   <th className="px-6 py-3.5">Image</th>
                   <th className="px-6 py-3.5">Crop Name</th>
                   <th className="px-6 py-3.5">Category</th>
@@ -247,13 +252,14 @@ const ProductManagement = () => {
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4 font-bold text-gray-800">{crop.name}</td>
+                    <td className="px-6 py-4 font-bold text-gray-800">
+                      <div>{crop.name}</div>
+                      {(crop.nameSi || crop.name_si) && (
+                        <div className="text-[11px] font-semibold text-emerald-600">{crop.nameSi || crop.name_si}</div>
+                      )}
+                    </td>
                     <td className="px-6 py-4">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wide ${
-                        crop.category === 'Food Crops' 
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' 
-                          : 'bg-amber-50 text-amber-700 border border-amber-100'
-                      }`}>
+                      <span className="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wide bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">
                         {crop.category}
                       </span>
                     </td>
@@ -338,12 +344,12 @@ const ProductManagement = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-                    Crop / Product Name *
+                    Crop / Product Name (English) *
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Red Onion"
+                    placeholder="e.g. Paddy (Rice)"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 text-xs font-medium bg-gray-50/50"
@@ -352,17 +358,34 @@ const ProductManagement = () => {
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-                    Category *
+                    Sinhala Name (සිංහල නම)
                   </label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 text-xs font-bold bg-gray-50/50 text-gray-600"
-                  >
-                    <option value="Food Crops">Food Crops</option>
-                    <option value="Export & Commercial">Export & Commercial</option>
-                  </select>
+                  <input
+                    type="text"
+                    placeholder="e.g. වී"
+                    value={nameSi}
+                    onChange={(e) => setNameSi(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 text-xs font-medium bg-gray-50/50"
+                  />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-1.5">
+                  Category *
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:border-emerald-500 text-xs font-bold bg-gray-50/50 text-gray-700"
+                >
+                  <option value="Paddy / Cereals">🌾 1. Paddy / Cereals (වී / ධාන්‍ය)</option>
+                  <option value="Field Crops / Other Food Crops">🥔 2. Field Crops / Other Food Crops (අනෙකුත් ක්ෂේත්‍ර බෝග)</option>
+                  <option value="Vegetables">🥬 3. Vegetables (එළවළු)</option>
+                  <option value="Fruits">🍌 4. Fruits (පලතුරු)</option>
+                  <option value="Plantation / Export Crops">🌴 5. Plantation / Export Crops (වැවිලි / අපනයන බෝග)</option>
+                  <option value="Spices / Medicinal Crops">🌿 6. Spices / Medicinal Crops (කුළුබඩු / ඖෂධීය බෝග)</option>
+                </select>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
