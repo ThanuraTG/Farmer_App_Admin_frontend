@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Lock, LogIn, ArrowRight, User } from 'lucide-react';
+import { ArrowRight, Lock, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import API from '../api/axios';
 
 const Login = () => {
@@ -29,9 +29,9 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const response = await API.post('/auth/login', {
-        mobile: mobileOrEmail,
-        email: mobileOrEmail,
+      const isEmail = mobileOrEmail.includes('@');
+      const response = await API.post('/auth/admin-login', {
+        ...(isEmail ? { email: mobileOrEmail } : { mobile: mobileOrEmail }),
         password
       });
 
@@ -39,8 +39,8 @@ const Login = () => {
       const userObj = data.user || data.data?.user || {};
       const userRole = (userObj.role || data.role || '').toLowerCase();
 
-      if (userRole !== 'admin') {
-        setError('Access denied. Administrator privileges are required to access this portal.');
+      if (userRole === 'farmer') {
+        setError('Access denied. Farmer user accounts can only access the mobile app.');
         setLoading(false);
         return;
       }

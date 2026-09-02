@@ -21,19 +21,7 @@ import {
   Building2
 } from 'lucide-react';
 import API from '../api/axios';
-
-const popularCities = [
-  'Colombo',
-  'Kandy',
-  'Galle',
-  'Jaffna',
-  'Trincomalee',
-  'Anuradhapura',
-  'Negombo',
-  'Nuwara Eliya',
-  'Batticaloa',
-  'Matara'
-];
+import { SRI_LANKA_LOCATIONS } from '../data/sriLankaLocations';
 
 const WeatherView = () => {
   const [searchCity, setSearchCity] = useState('');
@@ -44,6 +32,9 @@ const WeatherView = () => {
   const [allLoading, setAllLoading] = useState(false);
   const [error, setError] = useState(null);
   const [divisionsSearchTerm, setDivisionsSearchTerm] = useState('');
+  const [selectedProvince, setSelectedProvince] = useState('');
+  const [selectedDistrict, setSelectedDistrict] = useState('');
+  const [selectedDivision, setSelectedDivision] = useState('');
 
   // Initial load: Fetch weather for default city (Colombo) and all divisions
   useEffect(() => {
@@ -87,11 +78,33 @@ const WeatherView = () => {
     }
   };
 
-  const handleQuickCitySelect = (cityName) => {
+  const handleDivisionSelect = (cityName) => {
     setSearchCity('');
     setActiveCity(cityName);
     fetchWeather(cityName);
   };
+
+  const handleProvinceChange = (event) => {
+    setSelectedProvince(event.target.value);
+    setSelectedDistrict('');
+    setSelectedDivision('');
+  };
+
+  const handleDistrictChange = (event) => {
+    setSelectedDistrict(event.target.value);
+    setSelectedDivision('');
+  };
+
+  const handleDivisionChange = (event) => {
+    const division = event.target.value;
+    setSelectedDivision(division);
+    if (division) handleDivisionSelect(division);
+  };
+
+  const districts = selectedProvince ? Object.keys(SRI_LANKA_LOCATIONS[selectedProvince]) : [];
+  const divisions = selectedProvince && selectedDistrict
+    ? SRI_LANKA_LOCATIONS[selectedProvince][selectedDistrict]
+    : [];
 
   const filteredDivisions = allDivisionsWeather.filter(item => {
     const name = item.location?.name || item.division?.name || '';
@@ -141,25 +154,57 @@ const WeatherView = () => {
         </form>
       </div>
 
-      {/* Popular Sri Lanka Cities Quick Select Bar */}
-      <div className="p-4 bg-[#22242e] shadow-[6px_6px_14px_#121318,-6px_-6px_14px_#323544] border border-slate-800/40 rounded-3xl flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <span className="text-xs font-black text-slate-400 uppercase tracking-wider shrink-0 mr-1 flex items-center gap-1">
-          <Building2 size={14} className="text-emerald-400" /> Quick Select:
-        </span>
-        {popularCities.map((city) => (
-          <button
-            key={city}
-            onClick={() => handleQuickCitySelect(city)}
-            className={`
-              px-4 py-2 rounded-2xl text-xs font-bold transition-all shrink-0 border
-              ${activeCity.toLowerCase() === city.toLowerCase()
-                ? 'bg-gradient-to-r from-emerald-500 to-green-500 text-slate-950 font-black shadow-[3px_3px_8px_rgba(16,185,129,0.3)] border-transparent'
-                : 'bg-[#1c1d25] text-slate-400 border-slate-800 hover:text-white shadow-[inset_1px_1px_3px_#121318,inset_-1px_-1px_3px_#282a36]'}
-            `}
-          >
-            {city}
-          </button>
-        ))}
+      {/* Location-aware weather selector */}
+      <div className="p-4 bg-[#22242e] shadow-[6px_6px_14px_#121318,-6px_-6px_14px_#323544] border border-slate-800/40 rounded-3xl">
+        <div className="flex flex-col xl:flex-row xl:items-center gap-3">
+          <div className="text-xs font-black text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1.5">
+            <Building2 size={14} className="text-emerald-400" />
+            Location selector
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+            <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+              Province
+              <select
+                value={selectedProvince}
+                onChange={handleProvinceChange}
+                className="mt-1.5 w-full appearance-none rounded-xl bg-[#1c1d25] border border-slate-700 px-3 py-2.5 text-xs font-bold text-slate-100 outline-none focus:border-emerald-400"
+              >
+                <option value="">Select province</option>
+                {Object.keys(SRI_LANKA_LOCATIONS).map((province) => (
+                  <option key={province} value={province}>{province} Province</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+              District
+              <select
+                value={selectedDistrict}
+                onChange={handleDistrictChange}
+                disabled={!selectedProvince}
+                className="mt-1.5 w-full appearance-none rounded-xl bg-[#1c1d25] border border-slate-700 px-3 py-2.5 text-xs font-bold text-slate-100 outline-none focus:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <option value="">Select district</option>
+                {districts.map((district) => (
+                  <option key={district} value={district}>{district} District</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+              Division
+              <select
+                value={selectedDivision}
+                onChange={handleDivisionChange}
+                disabled={!selectedDistrict}
+                className="mt-1.5 w-full appearance-none rounded-xl bg-[#1c1d25] border border-slate-700 px-3 py-2.5 text-xs font-bold text-slate-100 outline-none focus:border-emerald-400 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <option value="">Select division</option>
+                {divisions.map((division) => (
+                  <option key={division} value={division}>{division}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
       </div>
 
       {/* Error Message Alert */}
@@ -544,7 +589,7 @@ const WeatherView = () => {
               return (
                 <div
                   key={idx}
-                  onClick={() => handleQuickCitySelect(divName)}
+                  onClick={() => handleDivisionSelect(divName)}
                   className="p-4 bg-white hover:bg-emerald-50/40 border border-gray-100 hover:border-emerald-300 rounded-2xl transition-all duration-200 cursor-pointer flex flex-col justify-between hover:shadow-sm"
                 >
                   <div className="flex items-start justify-between">

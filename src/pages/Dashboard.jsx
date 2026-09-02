@@ -76,6 +76,8 @@ const Dashboard = () => {
     marketRecordCount = 0,
     economicCentreCount = 0,
     activeAlertCount = 0,
+    cropsByCategory = [],
+    recentCrops = [],
     plansByCrop = [],
     plansByDistrict = [],
     harvestByMonth = [],
@@ -98,7 +100,7 @@ const Dashboard = () => {
           value={cropCount}
           icon={Sprout}
           color="blue"
-          subtitle="Crop master repository"
+          subtitle="Crop master repository (71 Crops)"
         />
         <StatCard
           title="Cultivation Plans"
@@ -118,39 +120,46 @@ const Dashboard = () => {
 
       {/* Visual Analytics Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Plans by Crop Chart */}
+        {/* Crops Distribution by Category Chart */}
         <div className="bg-[#1e202a] border border-slate-800/80 rounded-2xl p-5 shadow-xl">
-          <div className="flex items-center gap-2 mb-4">
-            <PieIcon className="text-emerald-400" size={18} />
-            <h3 className="text-sm font-extrabold text-white">Cultivation Plans by Crop</h3>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Sprout className="text-emerald-400" size={18} />
+              <h3 className="text-sm font-extrabold text-white">Master Crops by Category ({cropCount})</h3>
+            </div>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">6 Categories</span>
           </div>
-          {plansByCrop.length === 0 ? (
-            <p className="text-xs text-slate-500 text-center py-10 font-bold">No cultivation plan data available</p>
+          {cropsByCategory.length === 0 ? (
+            <p className="text-xs text-slate-500 text-center py-10 font-bold">Loading crops category breakdown...</p>
           ) : (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={plansByCrop}>
+                <BarChart data={cropsByCategory} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" stroke="#2a2d3d" />
-                  <XAxis dataKey="cropName.en" stroke="#94a3b8" fontSize={11} />
-                  <YAxis stroke="#94a3b8" fontSize={11} />
+                  <XAxis type="number" stroke="#94a3b8" fontSize={11} />
+                  <YAxis dataKey="category" type="category" stroke="#94a3b8" fontSize={10} width={150} />
                   <Tooltip
                     contentStyle={{ backgroundColor: '#181920', borderColor: '#334155', borderRadius: '12px', fontSize: '11px' }}
                   />
-                  <Bar dataKey="count" fill="#10b981" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="count" fill="#10b981" radius={[0, 6, 6, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
         </div>
 
-        {/* Plans by District Chart */}
+        {/* Plans by Crop / District Chart */}
         <div className="bg-[#1e202a] border border-slate-800/80 rounded-2xl p-5 shadow-xl">
           <div className="flex items-center gap-2 mb-4">
             <BarChart2 className="text-blue-400" size={18} />
             <h3 className="text-sm font-extrabold text-white">Cultivation Plans by District</h3>
           </div>
           {plansByDistrict.length === 0 ? (
-            <p className="text-xs text-slate-500 text-center py-10 font-bold">No district breakdown data available</p>
+            <div className="p-8 text-center bg-[#181920] rounded-xl border border-slate-800/60 flex flex-col items-center justify-center min-h-[200px]">
+              <CalendarCheck size={28} className="text-slate-600 mb-2" />
+              <p className="text-xs text-slate-400 font-semibold">No active cultivation plans registered yet.</p>
+              <p className="text-[11px] text-slate-500 mt-1">Farmers can create cultivation plans via the mobile app.</p>
+            </div>
           ) : (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">

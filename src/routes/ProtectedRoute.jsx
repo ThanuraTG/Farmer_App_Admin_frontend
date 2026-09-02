@@ -13,9 +13,10 @@ const ProtectedRoute = ({ children, requireAdmin = false }) => {
     const user = JSON.parse(userString);
     const userRole = user.role?.toLowerCase();
     
-    if (requireAdmin && userRole !== 'admin') {
-      // If user is not an admin but route requires it, redirect to dashboard
-      return <Navigate to="/dashboard" replace />;
+    if (userRole === 'farmer') {
+      sessionStorage.removeItem('token');
+      sessionStorage.removeItem('user');
+      return <Navigate to="/login" replace />;
     }
   } catch (error) {
     // Malformed user data, reset auth state

@@ -1,33 +1,42 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   getAdminMarketPricesApi,
   createMarketPriceApi,
   importMarketPricesCSVApi,
   getAdminCropsApi,
-  getAdminEconomicCentresApi,
   getMarketSummaryApi
 } from '../api/apiServices';
 import DataTable from '../components/DataTable';
 import Modal from '../components/Modal';
-import { Store, Upload, Plus, TrendingUp, TrendingDown, Minus, Download, CheckCircle, AlertTriangle } from 'lucide-react';
+import { Store, Upload, Plus, TrendingUp, MapPin, CircleDollarSign, Lightbulb } from 'lucide-react';
+
+const MAIN_MARKETS = [
+  'Dambulla',
+  'Nuwara Eliya',
+  'Meegoda',
+  'Keppetipola',
+  'Narahenpita',
+  'Rathmalana',
+  'Peliyagoda'
+];
 
 const MarketPrices = () => {
   const [prices, setPrices] = useState([]);
   const [crops, setCrops] = useState([]);
-  const [centres, setCentres] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalItems: 0 });
   const [loading, setLoading] = useState(true);
 
   // Filters
   const [selectedCrop, setSelectedCrop] = useState('');
   const [selectedCentre, setSelectedCentre] = useState('');
+  const [selectedDate, setSelectedDate] = useState('');
 
   // Trend Analysis Summary
   const [trendSummary, setTrendSummary] = useState(null);
 
   // Manual Add Modal State
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [form, setForm] = useState({ cropId: '', economicCentreId: '', date: new Date().toISOString().split('T')[0], minPrice: 100, maxPrice: 140, averagePrice: 120, unit: 'kg', source: 'Admin Entry', notes: '' });
+  const [form, setForm] = useState({ cropId: '', marketLocation: MAIN_MARKETS[0], date: new Date().toISOString().split('T')[0], minPrice: 100, maxPrice: 140, averagePrice: 120, unit: 'kg', source: 'Admin Entry', notes: '' });
   const [saving, setSaving] = useState(false);
 
   // CSV Import Modal State
@@ -41,7 +50,7 @@ const MarketPrices = () => {
   useEffect(() => {
     fetchPrices(1);
     fetchCropsAndCentres();
-  }, [selectedCrop, selectedCentre]);
+  }, [selectedCrop, selectedCentre, selectedDate]);
 
   useEffect(() => {
     if (selectedCrop) {
@@ -49,10 +58,17 @@ const MarketPrices = () => {
     }
   }, [selectedCrop, selectedCentre]);
 
-  const fetchPrices = async (page = 1) => {
+  async function fetchPrices(page = 1) {
     try {
       setLoading(true);
-      const res = await getAdminMarketPricesApi({ cropId: selectedCrop, centreId: selectedCentre, page, limit: 10 });
+      const res = await getAdminMarketPricesApi({
+        cropId: selectedCrop,
+        marketLocation: selectedCentre,
+        startDate: selectedDate,
+        endDate: selectedDate,
+        page,
+        limit: 10
+      });
       if (res.data?.success) {
         setPrices(res.data.data.items);
         setPagination(res.data.data.pagination);
@@ -62,24 +78,25 @@ const MarketPrices = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }
 
-  const fetchCropsAndCentres = async () => {
+  async function fetchCropsAndCentres() {
     try {
-      const [cRes, ecRes] = await Promise.all([getAdminCropsApi(), getAdminEconomicCentresApi()]);
-      if (cRes.data?.success) setCrops(cRes.data.data.items || []);
-      if (ecRes.data?.success) setCentres(ecRes.data.data || []);
-    } catch (e) {}
-  };
+      const cRes = await getAdminCropsApi({ limit: 100 });
+      if (cRes.data?.success) setCrops(cRes.data.data?.items || cRes.data.data || []);
+    } catch (error) {
+      console.error('Unable to load crop filter options:', error);
+    }
+  }
 
-  const fetchTrendSummary = async (cropId, centreId) => {
+  async function fetchTrendSummary(cropId, centreId) {
     try {
       const res = await getMarketSummaryApi({ cropId, centreId });
       if (res.data?.success) setTrendSummary(res.data.data);
-    } catch (e) {
+    } catch {
       setTrendSummary(null);
     }
-  };
+  }
 
   const handleCreatePrice = async (e) => {
     e.preventDefault();
@@ -134,7 +151,7 @@ const MarketPrices = () => {
     },
     {
       header: 'Economic Centre',
-      cell: (row) => <span className="font-semibold text-slate-300">{row.economicCentreId?.name || 'Centre'}</span>
+      cell: (row) => <span className="font-semibold text-slate-300">{row.economicCentreId?.name || row.market_location || 'Centre'}</span>
     },
     {
       header: 'Price (Min / Max)',
@@ -145,10 +162,38 @@ const MarketPrices = () => {
       cell: (row) => <span className="font-black text-amber-400 text-sm">Rs. {row.averagePrice} / {row.unit || 'kg'}</span>
     },
     {
+      header: 'Market Condition',
+      cell: (row) => {
+        const range = Number(row.maxPrice || 0) - Number(row.minPrice || 0);
+        const isStable = range <= Math.max(Number(row.averagePrice || 0) * 0.15, 20);
+        return (
+          <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded border ${isStable ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'}`}>
+            {isStable ? 'Stable market' : 'Price varies'}
+          </span>
+        );
+      }
+    },
+    {
       header: 'Source',
       cell: (row) => <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">{row.source || 'Manual'}</span>
     }
   ];
+
+  const latestRecord = prices[0];
+  const bestMarketRecord = prices.reduce((best, record) => (
+    Number(record.averagePrice || 0) > Number(best?.averagePrice || 0) ? record : best
+  ), null);
+  const selectedCropName = crops.find((crop) => crop._id === selectedCrop)?.name?.en;
+  const currentMarketCondition = trendSummary?.trend === 'increasing'
+    ? 'Prices are improving'
+    : trendSummary?.trend === 'decreasing'
+      ? 'Prices are easing'
+      : 'Prices are stable';
+  const sellingAdvice = trendSummary?.trend === 'increasing'
+    ? 'If storage is safe, monitor prices for a short period before selling. Compare nearby centres before transport.'
+    : trendSummary?.trend === 'decreasing'
+      ? 'Consider selling soon, especially for perishable crops, to reduce the risk of a lower return.'
+      : 'Current prices are steady. Sell based on crop quality, transport cost, and your harvest readiness.';
 
   return (
     <div className="space-y-6">
@@ -159,8 +204,8 @@ const MarketPrices = () => {
             <Store size={22} />
           </div>
           <div>
-            <h2 className="text-base font-extrabold text-white">Daily Market Prices & CSV Bulk Import</h2>
-            <p className="text-xs text-slate-400 font-semibold">Record daily wholesale market prices and generate Historical Market Price Trend Analysis</p>
+            <h2 className="text-base font-extrabold text-white">Market Price Update & Selling Support</h2>
+            <p className="text-xs text-slate-400 font-semibold">Compare wholesale prices by crop and economic centre to plan when and where to sell.</p>
           </div>
         </div>
 
@@ -174,12 +219,12 @@ const MarketPrices = () => {
             className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#252835] border border-slate-700/60 text-slate-300 font-bold text-xs hover:text-white transition-colors"
           >
             <Upload size={16} />
-            <span>CSV Import</span>
+            <span>CSV / PDF Import</span>
           </button>
 
           <button
             onClick={() => {
-              setForm({ cropId: crops[0]?._id || '', economicCentreId: centres[0]?._id || '', date: new Date().toISOString().split('T')[0], minPrice: 100, maxPrice: 140, averagePrice: 120, unit: 'kg', source: 'Admin Entry', notes: '' });
+              setForm({ cropId: crops[0]?._id || '', marketLocation: MAIN_MARKETS[0], date: new Date().toISOString().split('T')[0], minPrice: 100, maxPrice: 140, averagePrice: 120, unit: 'kg', source: 'Admin Entry', notes: '' });
               setAddModalOpen(true);
             }}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs hover:bg-emerald-400 transition-colors shadow-lg shadow-emerald-500/20"
@@ -195,6 +240,36 @@ const MarketPrices = () => {
           {message}
         </div>
       )}
+
+      {/* Farmer-facing selling decision support */}
+      <div className="bg-gradient-to-br from-emerald-500/10 via-[#1e202a] to-amber-500/10 border border-emerald-500/20 rounded-2xl p-5 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2">
+            <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-400"><Lightbulb size={18} /></div>
+            <div>
+              <h3 className="text-sm font-black text-white">Selling Decision Support</h3>
+              <p className="text-[11px] text-slate-400 font-semibold">Use the latest wholesale prices with your transport and storage costs.</p>
+            </div>
+          </div>
+          {selectedCropName && <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">Viewing: {selectedCropName}</span>}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="p-4 rounded-xl bg-[#181920]/80 border border-slate-800">
+            <span className="text-[10px] uppercase font-black tracking-wider text-slate-500 flex items-center gap-1"><CircleDollarSign size={12} /> Current market</span>
+            <p className="mt-2 text-sm font-black text-amber-400">{currentMarketCondition}</p>
+            <p className="mt-1 text-[11px] text-slate-400">{latestRecord ? `Latest average: Rs. ${latestRecord.averagePrice}/${latestRecord.unit || 'kg'}` : 'Select filters or add a price record to view the latest condition.'}</p>
+          </div>
+          <div className="p-4 rounded-xl bg-[#181920]/80 border border-slate-800">
+            <span className="text-[10px] uppercase font-black tracking-wider text-slate-500 flex items-center gap-1"><MapPin size={12} /> Best place to sell</span>
+            <p className="mt-2 text-sm font-black text-emerald-400">{bestMarketRecord?.economicCentreId?.name || bestMarketRecord?.market_location || 'Compare centres'}</p>
+            <p className="mt-1 text-[11px] text-slate-400">{bestMarketRecord ? `Highest displayed average: Rs. ${bestMarketRecord.averagePrice}/${bestMarketRecord.unit || 'kg'}` : 'Price records will identify the highest available average.'}</p>
+          </div>
+          <div className="p-4 rounded-xl bg-[#181920]/80 border border-slate-800">
+            <span className="text-[10px] uppercase font-black tracking-wider text-slate-500 flex items-center gap-1"><TrendingUp size={12} /> When to sell</span>
+            <p className="mt-2 text-[11px] font-semibold leading-relaxed text-slate-300">{sellingAdvice}</p>
+          </div>
+        </div>
+      </div>
 
       {/* Historical Market Price Trend Analysis Panel */}
       {trendSummary && trendSummary.hasData && (
@@ -241,14 +316,37 @@ const MarketPrices = () => {
         </div>
 
         <div>
-          <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">Filter by Economic Centre</label>
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">Filter by Main Market</label>
           <select value={selectedCentre} onChange={(e) => setSelectedCentre(e.target.value)} className="bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-            <option value="">All Economic Centres</option>
-            {centres.map((ec) => (
-              <option key={ec._id} value={ec._id}>{ec.name}</option>
+            <option value="">All Main Markets</option>
+            {MAIN_MARKETS.map((market) => (
+              <option key={market} value={market}>{market} Economic Centre</option>
             ))}
           </select>
         </div>
+
+        <div>
+          <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">Price Date</label>
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+          />
+        </div>
+
+        {(selectedCrop || selectedCentre || selectedDate) && (
+          <button
+            onClick={() => {
+              setSelectedCrop('');
+              setSelectedCentre('');
+              setSelectedDate('');
+            }}
+            className="self-end px-3 py-2 text-[11px] font-bold text-slate-400 hover:text-white"
+          >
+            Clear filters
+          </button>
+        )}
       </div>
 
       {/* Market Prices Table */}
@@ -268,11 +366,10 @@ const MarketPrices = () => {
               </select>
             </div>
             <div>
-              <label className="text-xs font-bold text-slate-300 block mb-1">Economic Centre *</label>
-              <select required value={form.economicCentreId} onChange={(e) => setForm({ ...form, economicCentreId: e.target.value })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                <option value="">Select Centre</option>
-                {centres.map((ec) => (
-                  <option key={ec._id} value={ec._id}>{ec.name}</option>
+              <label className="text-xs font-bold text-slate-300 block mb-1">Main Market *</label>
+              <select required value={form.marketLocation} onChange={(e) => setForm({ ...form, marketLocation: e.target.value })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                {MAIN_MARKETS.map((market) => (
+                  <option key={market} value={market}>{market} Economic Centre</option>
                 ))}
               </select>
             </div>
@@ -303,20 +400,22 @@ const MarketPrices = () => {
         </form>
       </Modal>
 
-      {/* CSV Import Modal */}
-      <Modal isOpen={importModalOpen} onClose={() => setImportModalOpen(false)} title="CSV Market Price Bulk Import">
+      {/* CSV and PDF import modal */}
+      <Modal isOpen={importModalOpen} onClose={() => setImportModalOpen(false)} title="Market Price CSV / PDF Import">
         <form onSubmit={handleCSVUpload} className="space-y-4">
           <div className="p-4 bg-[#181920] border border-slate-800 rounded-xl text-xs space-y-2">
-            <span className="font-extrabold text-white block">CSV File Format Requirements:</span>
-            <p className="text-slate-400 font-semibold">Headers required: <code className="text-emerald-400">cropName, centreName, date, minPrice, maxPrice, averagePrice, unit</code></p>
-            <p className="text-slate-500 text-[11px]">Example: Carrot, Dambulla Dedicated Economic Centre, 2026-08-29, 160, 200, 180, kg</p>
+            <span className="font-extrabold text-white block">Supported file formats: CSV and text-based PDF</span>
+            <p className="text-slate-400 font-semibold">CSV headers: <code className="text-emerald-400">cropName, centreName, date, minPrice, maxPrice, averagePrice, unit</code></p>
+            <p className="text-slate-500 text-[11px]">For price bulletins, all supported market columns in the PDF are imported. Only crops already saved in this system are imported.</p>
+            <p className="text-slate-500 text-[11px]">A structured PDF row can also use: <code className="text-emerald-400">Tomato | Dambulla | 2026-09-02 | 250 | 280 | 265 | kg</code></p>
+            <p className="text-amber-400 text-[11px]">Scanned image-only PDFs need OCR before import.</p>
           </div>
 
           <div>
-            <label className="text-xs font-bold text-slate-300 block mb-1">Select CSV File</label>
+            <label className="text-xs font-bold text-slate-300 block mb-1">Select CSV or PDF File</label>
             <input
               type="file"
-              accept=".csv"
+              accept=".csv,.pdf,text/csv,application/pdf"
               required
               onChange={(e) => setCsvFile(e.target.files[0])}
               className="w-full text-xs text-slate-300 bg-[#181920] border border-slate-700 rounded-xl p-2.5"

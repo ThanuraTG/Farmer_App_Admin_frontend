@@ -7,26 +7,28 @@ export const getMeApi = () => API.get('/auth/me');
 // Admin Dashboard
 export const getDashboardStatsApi = () => API.get('/admin/dashboard');
 
-// User Management (Farmers)
-export const getUsersApi = (params) => API.get('/admin/users', { params });
-export const getUserByIdApi = (id) => API.get(`/admin/users/${id}`);
-export const updateUserStatusApi = (id, status) => API.put(`/admin/users/${id}/status`, { status });
+// User Management
+export const getUsersApi = (params) => API.get('/users', { params });
+export const createUserApi = (data) => API.post('/users', data);
+export const getUserByIdApi = (id) => API.get(`/users/${id}`);
+export const updateUserApi = (id, data) => API.put(`/users/${id}`, data);
+export const updateUserStatusApi = (id, status) => API.put(`/users/${id}/status`, { status });
 
 // Location Hierarchy Management
 export const getProvincesApi = () => API.get('/locations/provinces');
 export const createProvinceApi = (data) => API.post('/admin/locations/provinces', data);
-export const getDistrictsApi = (params) => API.get('/locations/districts', { params });
+export const getDistrictsApi = (params) => API.get('/divisions', { params });
 export const createDistrictApi = (data) => API.post('/admin/locations/districts', data);
 export const getDivisionsApi = (params) => API.get('/locations/divisions', { params });
 export const createDivisionApi = (data) => API.post('/admin/locations/divisions', data);
 
 // Crop Master Data Management
 export const getCropsApi = (params) => API.get('/crops', { params });
-export const getAdminCropsApi = (params) => API.get('/admin/crops', { params });
+export const getAdminCropsApi = (params) => API.get('/crops/admin/list', { params });
 export const getCropByIdApi = (id) => API.get(`/crops/${id}`);
-export const createCropApi = (data) => API.post('/admin/crops', data);
-export const updateCropApi = (id, data) => API.put(`/admin/crops/${id}`, data);
-export const deleteCropApi = (id) => API.delete(`/admin/crops/${id}`);
+export const createCropApi = (data) => API.post('/crops', data);
+export const updateCropApi = (id, data) => API.put(`/crops/${id}`, data);
+export const deleteCropApi = (id) => API.delete(`/crops/${id}`);
 
 // Economic Centres
 export const getEconomicCentresApi = () => API.get('/economic-centres');

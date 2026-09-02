@@ -1,24 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  Users,
-  Sprout,
-  Store,
-  Building2,
-  CalendarCheck,
-  PieChart,
-  CloudSun,
-  Bell,
-  MapPin,
-  Sliders,
-  BarChart3,
-  LogOut,
-  Menu,
-  X,
-  User as UserIcon,
-  Shield
+    BarChart3,
+    Bell,
+    BookOpen,
+    Cloud,
+    LayoutDashboard,
+    LogOut,
+    MapPin,
+    Menu,
+    Shield,
+    Sprout,
+    Store,
+    User as UserIcon,
+    Users,
+    X
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 const MainLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -46,17 +43,14 @@ const MainLayout = () => {
 
   const menuItems = [
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { name: 'Farmers', path: '/users', icon: Users },
-    { name: 'Crop Master & Cultivation', path: '/crops', icon: Sprout },
-    { name: 'Market Prices & CSV Import', path: '/market-prices', icon: Store },
-    { name: 'Economic Centres', path: '/economic-centres', icon: Building2 },
-    { name: 'Cultivation Plans', path: '/cultivation-plans', icon: CalendarCheck },
-    { name: 'Indicative Supply Analysis', path: '/supply-analysis', icon: PieChart },
-    { name: 'Weather & Advisories', path: '/advisories', icon: CloudSun },
-    { name: 'Notifications', path: '/notifications', icon: Bell },
-    { name: 'Location Hierarchy', path: '/locations', icon: MapPin },
-    { name: 'Decision Support Rules', path: '/settings', icon: Sliders },
-    { name: 'Reports & Export', path: '/reports', icon: BarChart3 }
+    { name: 'Crop Management', path: '/crops', icon: Sprout },
+    { name: 'Cultivation Details', path: '/cultivation-details', icon: BookOpen },
+    { name: 'Market Price Management', path: '/market-prices', icon: Store },
+    { name: 'User Management', path: '/users', icon: Users },
+    { name: 'Area Management', path: '/areas', icon: MapPin },
+    { name: 'Weather', path: '/weather', icon: Cloud },
+    { name: 'Reports', path: '/reports', icon: BarChart3 },
+    { name: 'Supporting Management', path: '/supporting-management', icon: Bell }
   ];
 
   const getPageTitle = () => {

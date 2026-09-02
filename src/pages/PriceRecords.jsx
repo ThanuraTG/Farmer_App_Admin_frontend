@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Search, DollarSign, RefreshCw, Calendar, MapPin } from 'lucide-react';
+import { Calendar, DollarSign, Edit2, MapPin, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import API from '../api/axios';
 import Modal from '../components/Modal';
 
@@ -37,12 +37,12 @@ const PriceRecords = () => {
 
       const [pricesRes, divisionsRes, cropsRes] = await Promise.all([
         API.get('/prices', { params }),
-        API.get('/areas'),
+        API.get('/divisions'),
         API.get('/crops')
       ]);
 
       setPrices(pricesRes.data);
-      setDivisions(divisionsRes.data);
+      setDivisions(divisionsRes.data?.data?.items || divisionsRes.data?.data || []);
       setCrops(cropsRes.data);
     } catch (err) {
       console.error(err);

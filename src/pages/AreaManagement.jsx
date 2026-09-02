@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Edit2, Trash2, Search, MapPin, RefreshCw, Layers, Filter, Menu, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Edit2, Filter, Layers, MapPin, Menu, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import API from '../api/axios';
 import Modal from '../components/Modal';
 import SriLankaMap from '../components/SriLankaMap';
@@ -303,8 +303,8 @@ const AreaManagement = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await API.get('/areas');
-      setAreas(response.data);
+      const response = await API.get('/divisions');
+      setAreas(response.data?.data?.items || []);
     } catch (err) {
       console.error(err);
       setError('Failed to fetch agricultural divisions.');
@@ -364,10 +364,10 @@ const AreaManagement = () => {
       };
 
       if (isEditMode) {
-        await API.put(`/areas/${selectedAreaId}`, payload);
+        await API.put(`/divisions/${selectedAreaId}`, payload);
         setSuccess('Division updated successfully!');
       } else {
-        await API.post('/areas', payload);
+        await API.post('/divisions', payload);
         setSuccess('Division registered successfully!');
       }
 
@@ -384,7 +384,7 @@ const AreaManagement = () => {
   const handleDelete = async (id) => {
     if (window.confirm('Are you sure you want to delete this division?')) {
       try {
-        await API.delete(`/areas/${id}`);
+        await API.delete(`/divisions/${id}`);
         setSuccess('Division deleted successfully.');
         fetchAreas();
         setTimeout(() => setSuccess(''), 3000);

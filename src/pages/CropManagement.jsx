@@ -1,21 +1,29 @@
-import React, { useEffect, useState } from 'react';
-import { getAdminCropsApi, createCropApi, updateCropApi, deleteCropApi, getDistrictsApi } from '../api/apiServices';
+import { Archive, Edit2, Eye, Plus, Sprout } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { createCropApi, deleteCropApi, getAdminCropsApi, updateCropApi } from '../api/apiServices';
 import DataTable from '../components/DataTable';
 import Modal from '../components/Modal';
-import { Sprout, Plus, Edit2, Archive, CheckCircle } from 'lucide-react';
 
 const CROP_TABS = [
   'General', 'Soil', 'Climate', 'Land Prep', 'Planting', 'Fertilizer', 'Irrigation', 'Pests & Diseases', 'Harvest', 'Post-Harvest'
 ];
 
+const CATEGORY_BADGE_STYLES = {
+  'Paddy / Cereals': 'bg-blue-500/15 text-blue-300 border-blue-400/30',
+  'Field Crops / Other Food Crops': 'bg-amber-500/15 text-amber-300 border-amber-400/30',
+  Vegetables: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
+  Fruits: 'bg-rose-500/15 text-rose-300 border-rose-400/30',
+  'Plantation / Export Crops': 'bg-purple-500/15 text-purple-300 border-purple-400/30',
+  'Spices / Medicinal Crops': 'bg-orange-500/15 text-orange-300 border-orange-400/30',
+  default: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/30'
+};
+
 const CropManagement = () => {
   const [crops, setCrops] = useState([]);
-  const [districts, setDistricts] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalItems: 0 });
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
 
   // Editor Modal State
   const [modalOpen, setModalOpen] = useState(false);
@@ -23,6 +31,7 @@ const CropManagement = () => {
   const [editingCropId, setEditingCropId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [viewingCrop, setViewingCrop] = useState(null);
 
   // Structured Crop Form State
   const initialForm = {
@@ -49,15 +58,10 @@ const CropManagement = () => {
 
   const [form, setForm] = useState(initialForm);
 
-  useEffect(() => {
-    fetchCrops(1);
-    fetchDistricts();
-  }, [search, categoryFilter, statusFilter]);
-
   const fetchCrops = async (page = 1) => {
     try {
       setLoading(true);
-      const res = await getAdminCropsApi({ search, category: categoryFilter, status: statusFilter, page, limit: 10 });
+      const res = await getAdminCropsApi({ search, category: categoryFilter, page, limit: 10 });
       if (res.data?.success) {
         setCrops(res.data.data.items);
         setPagination(res.data.data.pagination);
@@ -69,12 +73,27 @@ const CropManagement = () => {
     }
   };
 
-  const fetchDistricts = async () => {
-    try {
-      const res = await getDistrictsApi();
-      if (res.data?.success) setDistricts(res.data.data);
-    } catch (e) {}
-  };
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadCrops = async () => {
+      try {
+        setLoading(true);
+        const res = await getAdminCropsApi({ search, category: categoryFilter, page: 1, limit: 10 });
+        if (!cancelled && res.data?.success) {
+          setCrops(res.data.data.items);
+          setPagination(res.data.data.pagination);
+        }
+      } catch (err) {
+        if (!cancelled) console.error(err);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    loadCrops();
+    return () => { cancelled = true; };
+  }, [search, categoryFilter]);
 
   const handleEdit = (crop) => {
     setEditingCropId(crop._id);
@@ -132,21 +151,49 @@ const CropManagement = () => {
     }
   };
 
+  const formatValue = (value, fallback = 'Not provided') => {
+    if (Array.isArray(value)) return value.length ? value.join(', ') : fallback;
+    if (value === null || value === undefined || value === '') return fallback;
+    return String(value);
+  };
+
+  const getCropDetails = (crop) => [
+    ['Description', crop.description?.en || crop.description, 'col-span-2'],
+    ['Suitable climate', crop.climate ? `Temperature ${formatValue(crop.climate.temperatureMin)}-${formatValue(crop.climate.temperatureMax)} °C; rainfall ${formatValue(crop.climate.rainfallMin)}-${formatValue(crop.climate.rainfallMax)} mm; humidity ${formatValue(crop.climate.humidityMin)}-${formatValue(crop.climate.humidityMax)}%` : null],
+    ['Suitable soil', crop.soil ? `${formatValue(crop.soil.types)}; pH ${formatValue(crop.soil.phMin)}-${formatValue(crop.soil.phMax)}; ${formatValue(crop.soil.drainage)}` : null],
+    ['Planting season', formatValue(crop.suitableSeasons)],
+    ['Growing period', crop.growingDurationDays ? `${formatValue(crop.growingDurationDays.min)}-${formatValue(crop.growingDurationDays.max)} days` : null],
+    ['Water requirements', crop.irrigation ? `${formatValue(crop.irrigation.requirement)}; ${formatValue(crop.irrigation.frequency)}; ${formatValue(crop.irrigation.guidance)}` : null],
+    ['Land preparation', crop.landPreparation],
+    ['Planting method', crop.planting?.plantingMethod],
+    ['Spacing', crop.planting?.spacing],
+    ['Harvesting period', crop.harvest ? `${formatValue(crop.harvest.expectedDays)} days; ${formatValue(crop.harvest.indicators)}` : null]
+  ];
+
   const columns = [
+    {
+      header: 'Crop ID',
+      cell: (row) => <span className="font-mono font-bold text-emerald-400">{row.cropCode || row._id}</span>,
+      className: 'min-w-[110px]'
+    },
     {
       header: 'Crop Name',
       cell: (row) => (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-[210px]">
           {row.imageUrl ? (
-            <img src={row.imageUrl} alt="" className="w-9 h-9 rounded-xl object-cover border border-slate-700" />
+            <img
+              src={row.imageUrl}
+              alt={row.name?.en || row.name || 'Crop'}
+              className="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0"
+            />
           ) : (
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold">
-              <Sprout size={16} />
+            <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+              <Sprout size={18} />
             </div>
           )}
           <div>
-            <span className="font-extrabold text-white block">{row.name?.en}</span>
-            <span className="text-[10px] text-slate-400 font-semibold">{row.scientificName || 'Scientific name N/A'}</span>
+            <span className="font-extrabold text-white block">{row.name?.en || row.name}</span>
+            <span className="text-[10px] text-slate-400 font-semibold">{row.name?.si || 'Sinhala name N/A'}</span>
           </div>
         </div>
       )
@@ -154,15 +201,11 @@ const CropManagement = () => {
     {
       header: 'Category',
       accessorKey: 'category',
-      cell: (row) => <span className="font-bold text-slate-300">{row.category}</span>
-    },
-    {
-      header: 'Growing Days',
-      cell: (row) => <span className="text-slate-400 font-semibold">{row.harvest?.expectedDays || row.growingDurationDays?.max || 90} Days</span>
-    },
-    {
-      header: 'Yield / Acre',
-      cell: (row) => <span className="text-emerald-400 font-bold">{row.harvest?.expectedYieldPerAcre || 1000} Kg</span>
+      cell: (row) => (
+        <span className={`inline-flex max-w-[190px] rounded-full border px-3 py-1.5 text-[10px] font-black leading-tight ${CATEGORY_BADGE_STYLES[row.category] || CATEGORY_BADGE_STYLES.default}`}>
+          {row.category}
+        </span>
+      )
     },
     {
       header: 'Status',
@@ -173,9 +216,17 @@ const CropManagement = () => {
       )
     },
     {
-      header: 'Actions',
+      header: 'Action',
       cell: (row) => (
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setViewingCrop(row)}
+            className="p-1.5 rounded-lg bg-[#252835] text-sky-400 hover:bg-sky-500/10"
+            title="View crop details"
+            aria-label={`View ${row.name?.en || 'crop'} details`}
+          >
+            <Eye size={14} />
+          </button>
           <button onClick={() => handleEdit(row)} className="p-1.5 rounded-lg bg-[#252835] text-emerald-400 hover:bg-emerald-500/10">
             <Edit2 size={14} />
           </button>
@@ -230,14 +281,73 @@ const CropManagement = () => {
         onFilterChange={setCategoryFilter}
         filterOptions={[
           { value: '', label: 'All Categories' },
+          { value: 'Paddy / Cereals', label: 'Paddy / Cereals' },
+          { value: 'Field Crops / Other Food Crops', label: 'Field Crops / Other Food Crops' },
           { value: 'Vegetables', label: 'Vegetables' },
-          { value: 'Field Crops', label: 'Field Crops' },
-          { value: 'Fruits', label: 'Fruits' }
+          { value: 'Fruits', label: 'Fruits' },
+          { value: 'Plantation / Export Crops', label: 'Plantation / Export Crops' },
+          { value: 'Spices / Medicinal Crops', label: 'Spices / Medicinal Crops' }
         ]}
       />
 
+      {viewingCrop && (
+        <Modal
+          isOpen={Boolean(viewingCrop)}
+          onClose={() => setViewingCrop(null)}
+          title={`${viewingCrop.name?.en || viewingCrop.name || 'Crop'} Details`}
+          maxWidth="max-w-3xl"
+        >
+          <div className="space-y-5">
+            <div className="flex items-start gap-4 rounded-2xl border border-slate-700/70 bg-[#222430] p-4">
+              {viewingCrop.imageUrl ? (
+                <img
+                  src={viewingCrop.imageUrl}
+                  alt={viewingCrop.name?.en || 'Crop'}
+                  className="h-24 w-28 shrink-0 rounded-xl border border-slate-700 object-cover"
+                />
+              ) : (
+                <div className="flex h-24 w-28 shrink-0 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
+                  <Sprout size={30} />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="font-mono text-xs font-bold text-emerald-400">{viewingCrop.cropCode}</p>
+                <h3 className="mt-1 text-xl font-black text-white">{viewingCrop.name?.en || viewingCrop.name}</h3>
+                <p className="text-sm text-slate-400">{viewingCrop.name?.si || 'Sinhala name N/A'}</p>
+                <span className={`mt-3 inline-flex rounded-full border px-3 py-1 text-[10px] font-black ${CATEGORY_BADGE_STYLES[viewingCrop.category] || CATEGORY_BADGE_STYLES.default}`}>
+                  {viewingCrop.category}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {getCropDetails(viewingCrop).map(([label, value, span]) => (
+                <div key={label} className={`rounded-xl border border-slate-800 bg-[#181920] p-3 ${span || ''}`}>
+                  <p className="text-[10px] font-black uppercase tracking-wide text-emerald-400">{label}</p>
+                  <p className="mt-1 text-xs font-semibold leading-relaxed text-slate-200">{formatValue(value)}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between border-t border-slate-800 pt-4">
+              <span className={`rounded-full border px-3 py-1.5 text-[10px] font-black uppercase ${viewingCrop.status === 'active' ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300' : 'border-slate-500/30 bg-slate-500/15 text-slate-300'}`}>
+                {viewingCrop.status}
+              </span>
+              <button
+                type="button"
+                onClick={() => { setViewingCrop(null); handleEdit(viewingCrop); }}
+                className="flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-black text-slate-950 hover:bg-emerald-400"
+              >
+                <Edit2 size={14} />
+                Edit crop
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
       {/* 10-Tab Structured Cultivation Information Editor Modal */}
-      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editingCropId ? `Edit Crop: ${form.name.en}` : 'Create Crop Record'} maxWidth="max-w-4xl">
+      <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editingCropId ? `Edit Crop: ${form.name.en || form.name}` : 'Create Crop Record'} maxWidth="max-w-4xl">
         <form onSubmit={handleSave} className="space-y-5">
           {/* Tab Bar */}
           <div className="flex overflow-x-auto border-b border-slate-800 gap-1 pb-1">
@@ -260,15 +370,15 @@ const CropManagement = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">English Name *</label>
-                <input type="text" required value={form.name.en} onChange={(e) => setForm({ ...form, name: { ...form.name, en: e.target.value } })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input type="text" required value={form.name.en || (typeof form.name === 'string' ? form.name : '')} onChange={(e) => setForm({ ...form, name: typeof form.name === 'object' ? { ...form.name, en: e.target.value } : e.target.value })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
               </div>
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">Sinhala Name</label>
-                <input type="text" value={form.name.si} onChange={(e) => setForm({ ...form, name: { ...form.name, si: e.target.value } })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input type="text" value={form.name.si || form.nameSi || ''} onChange={(e) => setForm({ ...form, nameSi: e.target.value })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
               </div>
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">Tamil Name</label>
-                <input type="text" value={form.name.ta} onChange={(e) => setForm({ ...form, name: { ...form.name, ta: e.target.value } })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input type="text" value={form.name.ta || form.nameTa || ''} onChange={(e) => setForm({ ...form, nameTa: e.target.value })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
               </div>
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">Scientific Name</label>
@@ -277,9 +387,12 @@ const CropManagement = () => {
               <div>
                 <label className="text-xs font-bold text-slate-300 block mb-1">Category *</label>
                 <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+                  <option value="Paddy / Cereals">Paddy / Cereals</option>
+                  <option value="Field Crops / Other Food Crops">Field Crops / Other Food Crops</option>
                   <option value="Vegetables">Vegetables</option>
-                  <option value="Field Crops">Field Crops</option>
                   <option value="Fruits">Fruits</option>
+                  <option value="Plantation / Export Crops">Plantation / Export Crops</option>
+                  <option value="Spices / Medicinal Crops">Spices / Medicinal Crops</option>
                 </select>
               </div>
               <div>

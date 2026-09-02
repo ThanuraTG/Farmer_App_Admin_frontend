@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Search, TrendingUp, RefreshCw, AlertTriangle, AlertCircle, MapPin, Sprout, CheckCircle2 } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, MapPin, RefreshCw, Sprout, TrendingUp } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import API from '../api/axios';
 
 const DemandRecords = () => {
@@ -23,12 +23,12 @@ const DemandRecords = () => {
 
       const [demandsRes, areasRes, cropsRes] = await Promise.all([
         API.get('/reports/demand-analysis', { params }),
-        API.get('/areas'),
+        API.get('/divisions'),
         API.get('/crops')
       ]);
 
       setDemands(demandsRes.data);
-      setAreas(areasRes.data);
+      setAreas(areasRes.data?.data?.items || areasRes.data?.data || []);
       setCrops(cropsRes.data);
     } catch (err) {
       console.error(err);
