@@ -91,7 +91,7 @@ const MarketPrices = () => {
 
   async function fetchTrendSummary(cropId, centreId) {
     try {
-      const res = await getMarketSummaryApi({ cropId, centreId });
+      const res = await getMarketSummaryApi({ cropId, marketLocation: centreId });
       if (res.data?.success) setTrendSummary(res.data.data);
     } catch {
       setTrendSummary(null);
@@ -108,7 +108,7 @@ const MarketPrices = () => {
     try {
       setSaving(true);
       await createMarketPriceApi(form);
-      setMessage('Daily market price record saved successfully');
+      setMessage('Daily market price record saved successfully. Farmers will see the update in their notifications.');
       setAddModalOpen(false);
       fetchPrices(pagination.page);
     } catch (err) {
@@ -130,7 +130,7 @@ const MarketPrices = () => {
       const res = await importMarketPricesCSVApi(formData);
       if (res.data?.success) {
         setImportResult(res.data.data);
-        setMessage('CSV market price import finished');
+        setMessage('Market price import finished. Farmers will see the latest update in their notifications.');
         fetchPrices(1);
       }
     } catch (err) {
