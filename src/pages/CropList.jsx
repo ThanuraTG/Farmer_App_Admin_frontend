@@ -20,13 +20,15 @@ const CropList = () => {
   const [decisionData, setDecisionData] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [activeMethodTab, setActiveMethodTab] = useState('land');
+  const [weatherCity, setWeatherCity] = useState('Colombo');
 
   const fetchCrops = async () => {
     setLoading(true);
     setError('');
     try {
       const response = await API.get('/crops');
-      setCrops(response.data);
+      const data = response.data?.data ?? response.data;
+      setCrops(Array.isArray(data) ? data : (data.items || []));
     } catch (err) {
       console.error(err);
       setError('Failed to fetch crops catalog. Please check connection.');
@@ -48,13 +50,13 @@ const CropList = () => {
 
     try {
       const cropId = crop.id || crop.crop_id || crop._id;
-      const response = await API.get(`/crops/${cropId}/decision-support`);
+      const response = await API.get(`/crops/${cropId}/decision-support`, { params: { city: weatherCity.trim() || 'Colombo' } });
       if (response.data && response.data.success) {
-        setDecisionData(response.data);
+        setDecisionData(normalizeDecisionData(response.data.data));
       } else {
         // Fallback fetch
         const detailRes = await API.get(`/crops/${cropId}/details`);
-        setDecisionData({ crop, detail: detailRes.data });
+        setDecisionData({ crop, detail: detailRes.data?.data ?? detailRes.data });
       }
     } catch (err) {
       console.error('Error fetching crop decision support:', err);
@@ -62,13 +64,44 @@ const CropList = () => {
       try {
         const cropId = crop.id || crop.crop_id || crop._id;
         const detailRes = await API.get(`/crops/${cropId}/details`);
-        setDecisionData({ crop, detail: detailRes.data });
+        setDecisionData({ crop, detail: detailRes.data?.data ?? detailRes.data });
       } catch (fallbackErr) {
         setDecisionData(null);
       }
     } finally {
       setLoadingDetail(false);
     }
+  };
+
+  const normalizeDecisionData = (data) => {
+    const market = data?.marketDecision || data?.marketPriceInfo || {};
+    const overall = data?.overallRecommendation || {};
+    const financial = data?.financialEstimate || {};
+    const currentPrice = Number(market.currentPrice ?? market.avgPrice ?? 0);
+    return {
+      ...data,
+      marketPriceInfo: {
+        ...market,
+        isAvailable: currentPrice > 0,
+        avgPrice: currentPrice,
+        minPrice: Number(market.minPrice ?? currentPrice),
+        maxPrice: Number(market.maxPrice ?? currentPrice),
+        demandIndicator: market.demandLevel || market.demandIndicator || 'Normal',
+      },
+      overallRecommendation: {
+        ...overall,
+        verdict: overall.verdict || overall.status || 'Review forecast',
+        badge: overall.badge || overall.status || 'Review forecast',
+        description: overall.description || overall.reason || 'Review local weather and market information before planting.',
+        checklist: overall.checklist || [],
+      },
+      financialEstimate: {
+        ...financial,
+        costBreakdownPerAcre: financial.costBreakdownPerAcre || { totalCost: Number(financial.costPerAcre || 0) },
+        estimatedGrossRevenueRs: financial.estimatedGrossRevenueRs ?? financial.estimatedRevenue ?? 0,
+        estimatedGrossProfitRs: financial.estimatedGrossProfitRs ?? financial.estimatedProfit ?? 0,
+      }
+    };
   };
 
   // Filter crops by active tab and search query
@@ -111,6 +144,9 @@ const CropList = () => {
 
   const getBadgeColorClass = (badgeText) => {
     const s = (badgeText || '').toLowerCase();
+    if (s.includes('not suitable') || s.includes('unavailable')) {
+      return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
+    }
     if (s.includes('highly') || s.includes('suitable') || s.includes('good')) {
       return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
     }
@@ -254,7 +290,7 @@ const CropList = () => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={selectedCrop ? `${selectedCrop.name} - Crop Detail & Decision Support` : 'Crop Decision Support'}
-        widthClass="max-w-4xl"
+        maxWidth="max-w-5xl"
       >
         {loadingDetail ? (
           <div className="p-12 flex flex-col items-center justify-center text-slate-400">
@@ -395,6 +431,28 @@ const CropList = () => {
                   )}
                 </div>
 
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <MapPin size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-cyan-300" />
+                    <input
+                      value={weatherCity}
+                      onChange={(event) => setWeatherCity(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' && selectedCrop) handleOpenDetails(selectedCrop);
+                      }}
+                      placeholder="Enter your area, e.g. Kandy"
+                      className="w-full rounded-lg border border-slate-700 bg-[#22242e] py-2 pl-7 pr-2 text-[10px] font-semibold text-slate-100 outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => selectedCrop && handleOpenDetails(selectedCrop)}
+                    className="rounded-lg bg-cyan-400/10 border border-cyan-300/30 px-2.5 py-2 text-[10px] font-bold text-cyan-200 hover:bg-cyan-400 hover:text-slate-950 transition-colors"
+                  >
+                    Compare
+                  </button>
+                </div>
+
                 {decisionData.weatherSuitability && (
                   <div className="space-y-3">
                     <div className="grid grid-cols-3 gap-2 text-center">
@@ -408,7 +466,7 @@ const CropList = () => {
                       </div>
                       <div className="p-2 bg-[#22242e] rounded-xl border border-slate-800 flex items-center justify-center gap-1.5">
                         <CloudRain size={14} className="text-teal-400 shrink-0" />
-                        <span className="text-xs font-bold text-slate-200">{decisionData.weatherSuitability.current.rainfall_mm} mm</span>
+                        <span className="text-xs font-bold text-slate-200">{decisionData.weatherSuitability.current.rainfall_mm ?? decisionData.weatherSuitability.current.precip_mm ?? 0} mm</span>
                       </div>
                     </div>
 
@@ -417,8 +475,54 @@ const CropList = () => {
                     </p>
                   </div>
                 )}
+                {!decisionData.weatherSuitability && (
+                  <p className="text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/20 p-2.5 rounded-xl font-medium">
+                    Weather data could not be loaded. Try another Sri Lankan city.
+                  </p>
+                )}
               </div>
             </div>
+
+            {/* Crop-specific weather limits, separate from the live regional weather evaluation. */}
+            {decisionData.detail?.weather_tolerance && (
+              <div className="rounded-2xl overflow-hidden border border-cyan-400/20 bg-gradient-to-br from-[#102a3a] via-[#182d3a] to-[#1c1d25] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
+                <div className="px-4 py-3 border-b border-cyan-400/15 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-white font-bold text-xs">
+                    <CloudRain size={16} className="text-cyan-300" />
+                    <span>Crop Weather Forecast Guide</span>
+                  </div>
+                  <span className="text-[9px] font-black tracking-wider uppercase text-cyan-200 bg-cyan-400/10 border border-cyan-300/20 px-2 py-0.5 rounded-md">
+                    Ideal conditions
+                  </span>
+                </div>
+                <div className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div className="rounded-xl bg-slate-950/25 border border-white/10 p-3">
+                    <span className="text-[9px] uppercase tracking-wide text-cyan-100/60 font-bold block">Minimum temp.</span>
+                    <span className="mt-1 block text-lg text-white font-black">{decisionData.detail.weather_tolerance.min_temp ?? '--'} C</span>
+                  </div>
+                  <div className="rounded-xl bg-slate-950/25 border border-white/10 p-3">
+                    <span className="text-[9px] uppercase tracking-wide text-cyan-100/60 font-bold block">Maximum temp.</span>
+                    <span className="mt-1 block text-lg text-white font-black">{decisionData.detail.weather_tolerance.max_temp ?? '--'} C</span>
+                  </div>
+                  <div className="rounded-xl bg-slate-950/25 border border-white/10 p-3">
+                    <span className="text-[9px] uppercase tracking-wide text-cyan-100/60 font-bold block">Optimum temp.</span>
+                    <span className="mt-1 block text-sm text-amber-200 font-black">{decisionData.detail.weather_tolerance.optimal_temp || '--'}</span>
+                  </div>
+                  <div className="rounded-xl bg-slate-950/25 border border-white/10 p-3">
+                    <span className="text-[9px] uppercase tracking-wide text-cyan-100/60 font-bold block">Humidity</span>
+                    <span className="mt-1 block text-sm text-white font-black">{decisionData.detail.weather_tolerance.optimal_humidity || '--'}</span>
+                  </div>
+                  <div className="col-span-2 rounded-xl bg-slate-950/25 border border-white/10 p-3 flex items-center gap-2">
+                    <CloudRain size={16} className="text-cyan-300 shrink-0" />
+                    <div><span className="text-[9px] uppercase tracking-wide text-cyan-100/60 font-bold block">Annual rainfall requirement</span><span className="text-xs text-white font-bold">{decisionData.detail.weather_tolerance.rainfall_tolerance || '--'}</span></div>
+                  </div>
+                  <div className="col-span-2 rounded-xl bg-slate-950/25 border border-white/10 p-3 flex items-center gap-2">
+                    <Sun size={16} className="text-amber-300 shrink-0" />
+                    <div><span className="text-[9px] uppercase tracking-wide text-cyan-100/60 font-bold block">Sunlight</span><span className="text-xs text-white font-bold">{decisionData.detail.weather_tolerance.sunlight_requirement || '--'}</span></div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* 4. Cultivation & Harvesting Timeline */}
             <div className="p-4 rounded-2xl bg-[#1c1d25] border border-slate-800/80 space-y-3">

@@ -10,19 +10,37 @@ import DataTable from '../components/DataTable';
 import Modal from '../components/Modal';
 import { Store, Upload, Plus, TrendingUp, MapPin, CircleDollarSign, Lightbulb } from 'lucide-react';
 
-const MAIN_MARKETS = [
-  'Dambulla',
-  'Nuwara Eliya',
-  'Meegoda',
-  'Keppetipola',
-  'Narahenpita',
-  'Rathmalana',
-  'Peliyagoda'
-];
+const getToday = () => new Date().toISOString().split('T')[0];
+
+const createEmptyForm = (cropId = '') => ({
+  cropId,
+  marketLocation: '',
+  date: getToday(),
+  minPrice: '',
+  maxPrice: '',
+  averagePrice: '',
+  unit: 'kg',
+  source: 'Admin Entry',
+  notes: ''
+});
+
+const extractCropName = (crop) => crop?.name?.en || crop?.name?.si || crop?.name?.ta || 'Crop';
+
+const extractMarketLocation = (record) => {
+  const location = record?.market_location || record?.marketLocation || record?.economicCentreId?.name || '';
+  return String(location).trim();
+};
+
+const formatDateValue = (value) => {
+  if (!value) return '-';
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? '-' : parsed.toLocaleDateString();
+};
 
 const MarketPrices = () => {
   const [prices, setPrices] = useState([]);
   const [crops, setCrops] = useState([]);
+  const [marketLocations, setMarketLocations] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, totalItems: 0 });
   const [loading, setLoading] = useState(true);
 
@@ -36,7 +54,7 @@ const MarketPrices = () => {
 
   // Manual Add Modal State
   const [addModalOpen, setAddModalOpen] = useState(false);
-  const [form, setForm] = useState({ cropId: '', marketLocation: MAIN_MARKETS[0], date: new Date().toISOString().split('T')[0], minPrice: 100, maxPrice: 140, averagePrice: 120, unit: 'kg', source: 'Admin Entry', notes: '' });
+  const [form, setForm] = useState(createEmptyForm());
   const [saving, setSaving] = useState(false);
 
   // CSV Import Modal State
@@ -48,14 +66,56 @@ const MarketPrices = () => {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    fetchPrices(1);
-    fetchCropsAndCentres();
+    let ignore = false;
+
+    async function loadPage() {
+      try {
+        setLoading(true);
+        const [priceRes, cropRes] = await Promise.all([
+          getAdminMarketPricesApi({
+            cropId: selectedCrop,
+            marketLocation: selectedCentre,
+            startDate: selectedDate,
+            endDate: selectedDate,
+            page: 1,
+            limit: 10
+          }),
+          getAdminCropsApi({ limit: 100 })
+        ]);
+
+        if (ignore) return;
+
+        if (priceRes.data?.success) {
+          setPrices(priceRes.data.data.items);
+          setPagination(priceRes.data.data.pagination);
+        }
+        if (cropRes.data?.success) {
+          setCrops(cropRes.data.data?.items || cropRes.data.data || []);
+        }
+      } catch (error) {
+        if (!ignore) {
+          console.error('Unable to load market price page data:', error);
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadPage();
+
+    return () => {
+      ignore = true;
+    };
   }, [selectedCrop, selectedCentre, selectedDate]);
 
   useEffect(() => {
-    if (selectedCrop) {
-      fetchTrendSummary(selectedCrop, selectedCentre);
-    }
+    fetchMarketLocations();
+  }, []);
+
+  useEffect(() => {
+    fetchTrendSummary(selectedCrop, selectedCentre);
   }, [selectedCrop, selectedCentre]);
 
   async function fetchPrices(page = 1) {
@@ -80,16 +140,26 @@ const MarketPrices = () => {
     }
   }
 
-  async function fetchCropsAndCentres() {
+  async function fetchMarketLocations() {
     try {
-      const cRes = await getAdminCropsApi({ limit: 100 });
-      if (cRes.data?.success) setCrops(cRes.data.data?.items || cRes.data.data || []);
+      const res = await getAdminMarketPricesApi({ page: 1, limit: 1000 });
+      if (!res.data?.success) return;
+      const locations = Array.from(new Set(
+        (res.data.data?.items || [])
+          .map(extractMarketLocation)
+          .filter(Boolean)
+      )).sort((first, second) => first.localeCompare(second));
+      setMarketLocations(locations);
     } catch (error) {
-      console.error('Unable to load crop filter options:', error);
+      console.error('Unable to load market locations:', error);
     }
   }
 
   async function fetchTrendSummary(cropId, centreId) {
+    if (!cropId) {
+      setTrendSummary(null);
+      return;
+    }
     try {
       const res = await getMarketSummaryApi({ cropId, marketLocation: centreId });
       if (res.data?.success) setTrendSummary(res.data.data);
@@ -100,17 +170,36 @@ const MarketPrices = () => {
 
   const handleCreatePrice = async (e) => {
     e.preventDefault();
-    if (Number(form.minPrice) < 0 || Number(form.maxPrice) < Number(form.minPrice)) {
+    if (!form.cropId || !form.marketLocation.trim() || form.minPrice === '' || form.maxPrice === '') {
+      setMessage('Crop, market location, min price, and max price are required.');
+      return;
+    }
+
+    const minPrice = Number(form.minPrice);
+    const maxPrice = Number(form.maxPrice);
+    const averagePrice = form.averagePrice === ''
+      ? Number(((minPrice + maxPrice) / 2).toFixed(2))
+      : Number(form.averagePrice);
+
+    if (!Number.isFinite(minPrice) || !Number.isFinite(maxPrice) || !Number.isFinite(averagePrice) || minPrice < 0 || maxPrice < minPrice) {
       setMessage('Invalid price range: maxPrice must be >= minPrice and prices must be >= 0');
       return;
     }
 
     try {
       setSaving(true);
-      await createMarketPriceApi(form);
+      await createMarketPriceApi({
+        ...form,
+        marketLocation: form.marketLocation.trim(),
+        minPrice,
+        maxPrice,
+        averagePrice
+      });
       setMessage('Daily market price record saved successfully. Farmers will see the update in their notifications.');
       setAddModalOpen(false);
+      setForm(createEmptyForm(crops[0]?._id || ''));
       fetchPrices(pagination.page);
+      fetchMarketLocations();
     } catch (err) {
       setMessage(err.response?.data?.message || 'Failed to save market price');
     } finally {
@@ -132,6 +221,7 @@ const MarketPrices = () => {
         setImportResult(res.data.data);
         setMessage('Market price import finished. Farmers will see the latest update in their notifications.');
         fetchPrices(1);
+        fetchMarketLocations();
       }
     } catch (err) {
       setMessage(err.response?.data?.message || 'CSV Import failed');
@@ -143,15 +233,15 @@ const MarketPrices = () => {
   const columns = [
     {
       header: 'Date',
-      cell: (row) => <span className="font-bold text-white">{new Date(row.date).toLocaleDateString()}</span>
+      cell: (row) => <span className="font-bold text-white">{formatDateValue(row.date || row.price_date)}</span>
     },
     {
       header: 'Crop',
-      cell: (row) => <span className="font-extrabold text-emerald-400">{row.cropId?.name?.en || 'Crop'}</span>
+      cell: (row) => <span className="font-extrabold text-emerald-400">{extractCropName(row.cropId)}</span>
     },
     {
       header: 'Economic Centre',
-      cell: (row) => <span className="font-semibold text-slate-300">{row.economicCentreId?.name || row.market_location || 'Centre'}</span>
+      cell: (row) => <span className="font-semibold text-slate-300">{extractMarketLocation(row) || 'Centre'}</span>
     },
     {
       header: 'Price (Min / Max)',
@@ -183,7 +273,9 @@ const MarketPrices = () => {
   const bestMarketRecord = prices.reduce((best, record) => (
     Number(record.averagePrice || 0) > Number(best?.averagePrice || 0) ? record : best
   ), null);
-  const selectedCropName = crops.find((crop) => crop._id === selectedCrop)?.name?.en;
+  const selectedCropName = selectedCrop
+    ? extractCropName(crops.find((crop) => crop._id === selectedCrop))
+    : '';
   const currentMarketCondition = trendSummary?.trend === 'increasing'
     ? 'Prices are improving'
     : trendSummary?.trend === 'decreasing'
@@ -224,7 +316,7 @@ const MarketPrices = () => {
 
           <button
             onClick={() => {
-              setForm({ cropId: crops[0]?._id || '', marketLocation: MAIN_MARKETS[0], date: new Date().toISOString().split('T')[0], minPrice: 100, maxPrice: 140, averagePrice: 120, unit: 'kg', source: 'Admin Entry', notes: '' });
+              setForm(createEmptyForm(crops[0]?._id || ''));
               setAddModalOpen(true);
             }}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs hover:bg-emerald-400 transition-colors shadow-lg shadow-emerald-500/20"
@@ -261,7 +353,7 @@ const MarketPrices = () => {
           </div>
           <div className="p-4 rounded-xl bg-[#181920]/80 border border-slate-800">
             <span className="text-[10px] uppercase font-black tracking-wider text-slate-500 flex items-center gap-1"><MapPin size={12} /> Best place to sell</span>
-            <p className="mt-2 text-sm font-black text-emerald-400">{bestMarketRecord?.economicCentreId?.name || bestMarketRecord?.market_location || 'Compare centres'}</p>
+            <p className="mt-2 text-sm font-black text-emerald-400">{bestMarketRecord ? extractMarketLocation(bestMarketRecord) : 'Compare centres'}</p>
             <p className="mt-1 text-[11px] text-slate-400">{bestMarketRecord ? `Highest displayed average: Rs. ${bestMarketRecord.averagePrice}/${bestMarketRecord.unit || 'kg'}` : 'Price records will identify the highest available average.'}</p>
           </div>
           <div className="p-4 rounded-xl bg-[#181920]/80 border border-slate-800">
@@ -319,8 +411,8 @@ const MarketPrices = () => {
           <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1">Filter by Main Market</label>
           <select value={selectedCentre} onChange={(e) => setSelectedCentre(e.target.value)} className="bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
             <option value="">All Main Markets</option>
-            {MAIN_MARKETS.map((market) => (
-              <option key={market} value={market}>{market} Economic Centre</option>
+            {marketLocations.map((market) => (
+              <option key={market} value={market}>{market}</option>
             ))}
           </select>
         </div>
@@ -367,11 +459,22 @@ const MarketPrices = () => {
             </div>
             <div>
               <label className="text-xs font-bold text-slate-300 block mb-1">Main Market *</label>
-              <select required value={form.marketLocation} onChange={(e) => setForm({ ...form, marketLocation: e.target.value })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                {MAIN_MARKETS.map((market) => (
-                  <option key={market} value={market}>{market} Economic Centre</option>
-                ))}
-              </select>
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  required
+                  list="market-location-options"
+                  value={form.marketLocation}
+                  onChange={(e) => setForm({ ...form, marketLocation: e.target.value })}
+                  placeholder="Enter or choose a market location"
+                  className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                />
+                <datalist id="market-location-options">
+                  {marketLocations.map((market) => (
+                    <option key={market} value={market} />
+                  ))}
+                </datalist>
+              </div>
             </div>
             <div>
               <label className="text-xs font-bold text-slate-300 block mb-1">Date *</label>
@@ -383,11 +486,15 @@ const MarketPrices = () => {
             </div>
             <div>
               <label className="text-xs font-bold text-slate-300 block mb-1">Min Price (Rs) *</label>
-              <input type="number" min="0" required value={form.minPrice} onChange={(e) => setForm({ ...form, minPrice: Number(e.target.value) })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input type="number" min="0" required value={form.minPrice} onChange={(e) => setForm({ ...form, minPrice: e.target.value })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
             </div>
             <div>
               <label className="text-xs font-bold text-slate-300 block mb-1">Max Price (Rs) *</label>
-              <input type="number" min="0" required value={form.maxPrice} onChange={(e) => setForm({ ...form, maxPrice: Number(e.target.value) })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input type="number" min="0" required value={form.maxPrice} onChange={(e) => setForm({ ...form, maxPrice: e.target.value })} className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+            </div>
+            <div>
+              <label className="text-xs font-bold text-slate-300 block mb-1">Average Price (Rs)</label>
+              <input type="number" min="0" value={form.averagePrice} onChange={(e) => setForm({ ...form, averagePrice: e.target.value })} placeholder="Auto-calculate if left empty" className="w-full bg-[#181920] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
             </div>
           </div>
 
